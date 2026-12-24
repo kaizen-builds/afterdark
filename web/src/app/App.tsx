@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { useDisconnect } from "wagmi";
 import { ago, COINS, EXPLORER, short, SYMBOLS, usd } from "../lib/chain";
 import { ConnectButton, useMe, useMyOrders, usePrices } from "./use";
-import { Mine, Street } from "./Orders";
+import { All, Mine } from "./Orders";
 import { Ticket } from "./Ticket";
 
-const TABS = [["hide", "Hide a stop"], ["orders", "My orders"], ["street", "The street"]] as const;
+const TABS = [["new", "New order"], ["orders", "My orders"], ["all", "All orders"]] as const;
 type Tab = (typeof TABS)[number][0];
-const tabNow = (): Tab => TABS.find(([t]) => window.location.hash === `#/${t}`)?.[0] ?? "hide";
+const tabNow = (): Tab => TABS.find(([t]) => window.location.hash === `#/${t}`)?.[0] ?? "new";
 
 export function App() {
   const [tab, setTab] = useState<Tab>(tabNow);
@@ -32,9 +32,9 @@ export function App() {
           : <ConnectButton className="btn sun sm" label="Connect" />}
       </header>
       <main>
-        {tab === "hide" && <Ticket prices={prices} />}
+        {tab === "new" && <Ticket prices={prices} />}
         {tab === "orders" && <Mine prices={prices} />}
-        {tab === "street" && <Street prices={prices} />}
+        {tab === "all" && <All prices={prices} />}
       </main>
       <footer>
         <p>{prices ? SYMBOLS.map((s) => <span key={s}>{s} <b>{usd(prices[s].usd)}</b> {ago(prices[s].at)}</span>) : <span>Reading Chainlink…</span>}</p>

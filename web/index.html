@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Afterdark · The stop-loss nobody can see</title>
-<meta name="description" content="On a public market your stop-loss is a lit window. Afterdark turns the light off: the price, the size and the side stay encrypted until the market gets there.">
+<title>Afterdark · Hide your stop-loss from everyone</title>
+<meta name="description" content="A stop-loss sells your coin if the price drops. On Afterdark the price and the amount are encrypted, so nobody can see it. BNB Chain testnet.">
 <meta name="theme-color" content="#f3f1ff">
-<meta property="og:title" content="Afterdark · The stop-loss nobody can see">
-<meta property="og:description" content="Your price, your size and your side stay encrypted until the market gets there. Not even we can look. BNB Chain testnet.">
+<meta property="og:title" content="Afterdark · Hide your stop-loss from everyone">
+<meta property="og:description" content="Set a price to sell at. It stays encrypted until the market gets there. BNB Chain testnet.">
 <meta property="og:image" content="/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -17,81 +17,82 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <a class="logo" href="/"><img src="/logo.svg" alt="Afterdark" width="161" height="25"></a>
-  <nav aria-label="Main"><a href="/app/#/hide">Hide a stop</a><a href="/app/#/orders">My orders</a><a href="/app/#/street">The street</a><a href="#how">How it works</a></nav>
+  <nav aria-label="Main"><a href="#how">How it works</a><a href="#compare">Compare</a><a href="#live">Live orders</a><a href="#faq">Questions</a></nav>
   <a class="btn sun sm" href="/app/">Open the app</a>
 </header>
 
 <main id="main">
-<section class="hero" aria-label="Introduction">
-  <canvas id="city" aria-hidden="true"></canvas>
+<section class="hero">
   <div class="say">
-    <h1>The stop&#8209;loss nobody can see.</h1>
-    <p>On a public market, your stop is a lit window. Anyone can look in, and push the price until it breaks. Afterdark turns the light off.</p>
-    <div class="acts"><a class="btn main" href="/app/">Hide a stop</a><a class="btn soft" href="#find">Try to find one</a></div>
+    <h1>Hide your stop&#8209;loss <span>from everyone.</span></h1>
+    <p>A stop-loss sells your coin if the price drops too far. On a public blockchain, others can see it and push the price down to hit it. On Afterdark, it is encrypted.</p>
+    <div class="acts"><a class="btn main" href="/app/">Set a hidden stop-loss</a><a class="btn soft" href="#how">How it works</a></div>
   </div>
-  <aside class="live" id="live" aria-label="Live orders on testnet">
-    <h2>Live orders <a href="/app/#/street">See them all</a></h2>
-    <ul id="rows">
-      <li data-coin="BTC"></li><li data-coin="BNB"></li><li data-coin="ETH"></li>
-    </ul>
-    <p id="fresh">Reading BNB Chain testnet…</p>
-  </aside>
-  <div class="tip" id="tip" role="status"><b></b><span></span></div>
-</section>
-
-<section class="find" id="find">
-  <div class="words">
-    <h2>Go on, try to find it.</h2>
-    <p>Every floor is a price. Lit windows are ordinary stops, and one dark window is hiding an Afterdark stop. Click around.</p>
-    <div class="seg" role="group" aria-label="Whose view"><button type="button" data-view="street" aria-pressed="true">From the street</button><button type="button" data-view="you" aria-pressed="false">From inside</button></div>
-    <p class="read" id="read" role="status"></p>
-    <label class="fall" for="fall"><span>Now let the price fall</span><output id="now"></output></label>
-    <input type="range" id="fall" min="0" max="1000" value="0">
-    <p class="small">An illustration built around the live Bitcoin price. The orders in it are made up.</p>
+  <div class="demo" id="demo">
+    <div class="seg" role="group" aria-label="Compare the two">
+      <button type="button" data-mode="public" aria-pressed="true">Public stop-loss</button>
+      <button type="button" data-mode="hidden" aria-pressed="false">On Afterdark</button>
+    </div>
+    <svg id="chart" role="img" aria-label="Example price chart"></svg>
+    <div class="tag" id="stop"></div>
+    <div class="tag note" id="note"></div>
+    <p class="ex">Example chart</p>
   </div>
-  <div class="tower" id="tower" aria-label="A building where each floor is a price"></div>
 </section>
 
 <section class="how" id="how">
-  <h2>How the light comes on without anyone looking in.</h2>
+  <h2>How it works</h2>
   <ol>
-    <li><span class="room off" aria-hidden="true"></span><h3>Lock</h3><p>Your browser encrypts the price, the size and the side. One transaction locks your coins behind them.</p></li>
-    <li><span class="room pass" aria-hidden="true"></span><h3>Compare in the dark</h3><p>When Chainlink posts a new price, the contract compares it with yours. Yours stays encrypted the whole time.</p></li>
-    <li><span class="room on" aria-hidden="true"></span><h3>One answer</h3><p>Zama's network opens a single number. Zero means not yet. Anything else is your size, and it sells on PancakeSwap.</p></li>
+    <li><h3>Set your price</h3><p>Choose a coin, a price and an amount. Your browser encrypts them before anything is sent.</p></li>
+    <li><h3>It is checked in secret</h3><p>The contract compares your price with the real market price. It never opens yours to do it.</p></li>
+    <li><h3>It sells for you</h3><p>When the price is reached, your coins are sold on PancakeSwap. The dollars go to your private balance.</p></li>
   </ol>
 </section>
 
-<section class="dark" id="dark">
-  <h2>What stays dark, and what does not.</h2>
-  <div class="cols">
-    <div class="k off"><h3>Stays dark</h3><ul>
-      <li>The exact price you chose. Even after the order sells.</li>
-      <li>Whether it is a stop-loss or a take-profit, while it waits.</li>
-      <li>The size, for as long as the order waits.</li>
-      <li>Your shielded balances.</li></ul></div>
-    <div class="k on"><h3>Anyone can see</h3><ul>
-      <li>Your address, the coin, and that an order exists.</li>
-      <li>That a check said "not yet".</li>
-      <li>When it sells: the size, the dollars received, and that your price was somewhere between the last two checks.</li>
-      <li>Coins going in, at the moment you shield them.</li></ul></div>
-  </div>
-  <div class="plain">
-    <p><b>Who holds the key?</b> Not us. Zama's network keeps it in pieces with separate operators, and the contract only lets the owner read an order.</p>
-    <p><b>What is not finished?</b> It is unaudited and runs on test money. Checks do not run by themselves yet: anyone can press the button, and it takes about 9 seconds. On testnet, Chainlink can go more than an hour between prices, and we supply the coins in the PancakeSwap pools.</p>
-    <p><b>Can it still sell badly?</b> Yes. A stop-loss is a sale, not a shield from losing. If the pool is more than 3% under the Chainlink price, it refuses to sell and you can take your coins back.</p>
+<section class="compare" id="compare">
+  <h2>What others can see</h2>
+  <table>
+    <thead><tr><td></td><th scope="col">Public stop-loss</th><th scope="col">Afterdark</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Your price</th><td>Visible</td><td>Hidden</td></tr>
+      <tr><th scope="row">Your amount</th><td>Visible</td><td>Hidden until it sells</td></tr>
+      <tr><th scope="row">Stop-loss or take-profit</th><td>Visible</td><td>Hidden while it waits</td></tr>
+      <tr><th scope="row">Your wallet address and the coin</th><td>Visible</td><td>Visible</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="live" id="live">
+  <div class="lh"><h2>Live orders on testnet</h2><p>This is everything the public can see. The long codes are the hidden prices and amounts.</p></div>
+  <table>
+    <thead><tr><th>Coin</th><th>Market price</th><th>Sells at</th><th>Amount</th><th>Status</th></tr></thead>
+    <tbody id="rows"><tr data-coin="BTC"></tr><tr data-coin="BNB"></tr><tr data-coin="ETH"></tr></tbody>
+  </table>
+  <p class="small"><span id="fresh">Reading BNB Chain testnet…</span> <a href="/app/#/all">See all orders</a></p>
+</section>
+
+<section class="faq" id="faq">
+  <h2>Good to know</h2>
+  <div class="qa">
+    <div><h3>Is this real money?</h3><p>No. Afterdark runs on the BNB Chain test network with free test coins. It has not been audited.</p></div>
+    <div><h3>Who can read my order?</h3><p>Only your wallet. We cannot. The key is split between separate operators in Zama's network.</p></div>
+    <div><h3>Does it run by itself?</h3><p>Not yet. Someone has to press "Check price", and anyone can. A check takes about 9 seconds.</p></div>
+    <div><h3>What becomes public after a sale?</h3><p>The amount and the dollars you got. People can also tell your price was somewhere between the last two checks.</p></div>
+    <div><h3>Can it sell below my price?</h3><p>Yes, if the market drops fast. It will not sell for less than 97% of the market price. You can also cancel before it sells and get your coins back.</p></div>
+    <div><h3>Where do prices come from?</h3><p>Chainlink. On the test network a new price can take over an hour. The coins in the PancakeSwap pools are our own test coins.</p></div>
   </div>
 </section>
 
 <section class="proof" id="proof">
-  <h2>Do not take our word for it.</h2>
-  <p class="lead">For each coin we placed two orders. One had to wait and one had to fire. A second wallet ran every check, then tried to read the hidden prices and was refused.</p>
-  <table><thead><tr><th>Coin</th><th>Had to wait</th><th>Had to fire</th><th>Sold for</th><th>Check to sale</th></tr></thead><tbody id="runs"></tbody></table>
-  <p class="small">To make the second order fire, its stop was set just above the market price. <a href="https://github.com/kaizen-builds/afterdark" rel="noopener">Read the contract and its tests</a>.</p>
+  <h2>Tested on chain</h2>
+  <p class="lead">For each coin, one order had to wait and one had to sell. A second wallet ran the checks, tried to read the hidden prices, and was refused.</p>
+  <table><thead><tr><th>Coin</th><th>Had to wait</th><th>Had to sell</th><th>Sold for</th><th>Time</th></tr></thead><tbody id="runs"></tbody></table>
+  <p class="small">The selling orders were set just above the market price, so they would sell at once. <a href="https://github.com/kaizen-builds/afterdark" rel="noopener">See the code and tests</a></p>
 </section>
 
-<section class="bed">
-  <h2>Set it. Go to sleep.</h2>
-  <a class="btn sun" href="/app/">Hide a stop</a>
+<section class="end">
+  <h2>Try it with free test coins.</h2>
+  <a class="btn sun" href="/app/">Set a hidden stop-loss</a>
 </section>
 </main>
 

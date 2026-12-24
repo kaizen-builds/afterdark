@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
-import { APP_ABI, ago, client, COINS, MARKET_ABI, SYMBOLS, TOKEN_ABI, usd, type Price, type Sym } from "../lib/chain";
+import { APP_ABI, client, COINS, MARKET_ABI, SYMBOLS, TOKEN_ABI, usd, type Price, type Sym } from "../lib/chain";
 import { firesAt, parsePrice, parseSize, units, type Kind } from "../lib/amount";
 import { ConnectButton, retry, Status, SwitchButton, Tx, useAction, useMe, useRead, useRefresh, useSend } from "./use";
-import { Tower } from "./Tower";
+import { Preview } from "./Preview";
 
 /** Free test coins per tap, in whole coins. */
 const FREE: Record<Sym, bigint> = { BTC: 1n, BNB: 50n, ETH: 10n };
@@ -43,8 +43,9 @@ export function Ticket({ prices }: { prices: Record<Sym, Price> | undefined }) {
   const now8 = now?.raw ?? 0n;
   const early = p.ok && now && firesAt(kind, p.value, now8);
   const pct = p.ok && now ? (Number(p.value) / Number(now8) - 1) * 100 : 0;
+  const worth = s.ok && p.ok ? usd((Number(s.value) / 1e6) * (Number(early ? now8 : p.value) / 1e8)) : null;
   const free = FREE[sym] * 1_000_000n;
-  const problem = !s.ok ? s.error : !p.ok ? p.error : s.value > free && known === 0n ? `One tap gives you ${FREE[sym]} test ${sym}. Hide that much or less for now.` : null;
+  const problem = !s.ok ? s.error : !p.ok ? p.error : s.value > free && known === 0n ? `One tap gives you ${FREE[sym]} test ${sym}. Use that much or less for now.` : null;
 
   async function hide() {
     if (!s.ok || !p.ok || !me || !wallet.data) return;
@@ -52,7 +53,7 @@ export function Ticket({ prices }: { prices: Record<Sym, Price> | undefined }) {
       let have = known ?? null;
       const handle = wallet.data!.handle;
       if (have === null) {
-        say("Sign to read your own hidden balance. This is free");
+        say("Sign to read your own private balance. This is free");
         have = (await read([{ handle, at: coin.shielded }]))[0] as bigint;
         setHeld({ handle, value: have });
       }
@@ -70,31 +71,31 @@ export function Ticket({ prices }: { prices: Record<Sym, Price> | undefined }) {
         values: [{ value: s.value, type: "euint64" }, { value: p.value, type: "euint64" }, { value: kind === "stop", type: "ebool" }],
         contractAddress: coin.afterdark, userAddress: me,
       }), 3, 2500);
-      say("Turning off the light. Confirm in your wallet");
+      say("Placing your order. Confirm in your wallet");
       const [amount, trigger, below] = e.encryptedValues;
       const r = await send({ address: coin.afterdark, abi: APP_ABI, functionName: "place", args: [amount, trigger, below, e.inputProof] });
       setDone(r.transactionHash);
       await refresh();
-      return <>Hidden. <Tx hash={r.transactionHash}>See what the chain got</Tx>, or go to <a href="#/orders">your orders</a>.</>;
+      return <>Order placed. Its price and amount are encrypted. <a href="#/orders">Go to my orders</a> or <Tx hash={r.transactionHash}>see it on BscScan</Tx>.</>;
     });
   }
   const more = () => a.run(`Getting ${FREE[sym]} free test ${sym}. Confirm in your wallet`, async () => {
     await send({ address: coin.market, abi: MARKET_ABI, functionName: "faucet", args: [FREE[sym] * 10n ** 18n] });
     await refresh();
-    return `${FREE[sym]} test ${sym} added to your hidden balance.`;
+    return `${FREE[sym]} test ${sym} added to your private balance.`;
   });
 
   const steps = wallet.data ? [
     known === 0n && `Get ${FREE[sym]} free test ${sym}`,
     known === null && "Sign to read your own balance",
     !wallet.data.allowed && "Allow Afterdark to lock them",
-    "Hide the stop",
+    "Place the order",
   ].filter(Boolean) : [];
 
   return (
     <div className="desk">
       <section className="ticket" aria-label="New order">
-        <h1>Pick a price. Turn off the light.</h1>
+        <h1>{kind === "stop" ? "Set a hidden stop-loss" : "Set a hidden take-profit"}</h1>
         <div className="coins" role="group" aria-label="Coin">
           {SYMBOLS.map((x) => <button key={x} type="button" aria-pressed={x === sym} disabled={!!a.busy} onClick={() => pick(x)}><b>{x}</b><span>{prices ? usd(prices[x].usd) : "…"}</span></button>)}
         </div>
@@ -108,19 +109,19 @@ export function Ticket({ prices }: { prices: Record<Sym, Price> | undefined }) {
         <label htmlFor="size">How much to sell</label>
         <div className="box"><input id="size" inputMode="decimal" autoComplete="off" value={size} disabled={!!a.busy} onChange={(e) => { setSize(e.target.value); setDone(null); }} /><span>{sym}</span></div>
         <p className="hold">
-          {!connected ? "You will get free test coins." : known === null ? "Your balance is hidden, even from this page." : known !== undefined ? `You hold ${units(known)} test ${sym}, hidden.` : ""}
+          {!connected ? "You will get free test coins." : known === null ? "Your balance is private. Sign to read it." : known !== undefined ? `You hold ${units(known)} test ${sym}.` : ""}
           {connected && !wrong && wallet.data && known !== 0n && <button type="button" className="link" disabled={!!a.busy} onClick={() => void more()}>Get {String(FREE[sym])} more</button>}
         </p>
         {early && <p className="warn">{kind === "stop" ? "That is above the price right now" : "That is below the price right now"}, so it will sell at the next check.</p>}
         {problem && connected && <p className="bad">{problem}</p>}
-        {!connected ? <ConnectButton label="Connect wallet to hide it" /> : wrong ? <SwitchButton /> : (
-          <button type="button" className="btn main go" disabled={!!a.busy || !!problem || !wallet.data || !now} onClick={() => { if (done) { setDone(null); a.clear(); } else void hide(); }}>{a.busy ? "Working…" : done ? "Hide another" : kind === "stop" ? "Hide my stop" : "Hide my take-profit"}</button>
+        {!connected ? <ConnectButton label="Connect wallet" /> : wrong ? <SwitchButton /> : (
+          <button type="button" className="btn main go" disabled={!!a.busy || !!problem || !wallet.data || !now} onClick={() => { if (done) { setDone(null); a.clear(); } else void hide(); }}>{a.busy ? "Working…" : done ? "Place another order" : kind === "stop" ? "Place hidden stop-loss" : "Place hidden take-profit"}</button>
         )}
         {connected && !wrong && !a.busy && !done && steps.length > 1 && <ol className="steps">{steps.map((x) => <li key={String(x)}>{x}</li>)}</ol>}
         <Status a={a} />
         {!connected && <p className="hint">You need a little test BNB for fees, from the <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">BNB testnet faucet</a>.</p>}
       </section>
-      <Tower usdNow={now?.usd} pct={p.ok ? pct : 0} kind={kind} sym={sym} size={s.ok ? units(s.value) : "?"} price={p.ok ? usd(Number(p.value) / 1e8) : "?"} fresh={now ? ago(now.at) : ""} hidden={!!done} />
+      <Preview sym={sym} kind={kind} size={s.ok ? units(s.value) : "?"} price={p.ok ? usd(Number(p.value) / 1e8) : "?"} worth={worth} done={!!done} />
     </div>
   );
 }

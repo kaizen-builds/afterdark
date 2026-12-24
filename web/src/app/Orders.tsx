@@ -8,7 +8,7 @@ import { ConnectButton, retry, Status, SwitchButton, Tx, useAction, useMe, useMy
 
 type Prices = Record<Sym, Price> | undefined;
 type Secret = { trigger: bigint; amount: bigint; below: boolean };
-const WORD: Record<StateName, string> = { None: "", Waiting: "Waiting in the dark", Checking: "Being checked", Unsold: "Fired, not sold yet", Sold: "Sold", Closed: "Taken back" };
+const WORD: Record<StateName, string> = { None: "", Waiting: "Waiting", Checking: "Checking", Unsold: "Price reached, not sold yet", Sold: "Sold", Closed: "Cancelled" };
 const key = (o: Order) => `${o.coin}-${o.id}`;
 
 /** Everything anyone can do to an order after it is placed. */
@@ -18,22 +18,22 @@ function useCheck() {
     const coin = COINS[o.coin], ids = [BigInt(o.id)];
     let request = o.request;
     if (o.state === "Waiting") {
-      say("Step 1 of 2: compare in the dark. Confirm in your wallet");
+      say("Step 1 of 2: compare the prices. Confirm in your wallet");
       const r = await send({ address: coin.afterdark, abi: APP_ABI, functionName: "check", args: [ids] });
       request = parseEventLogs({ abi: APP_ABI, logs: r.logs, eventName: "Checked" })[0]!.args.request;
     }
-    say("Zama is opening one number");
+    say("Zama is reading the answer: sell or wait");
     const out = await retry(() => sdk.decryption.decryptPublicValues([request]), 25, 1200);
     const v = BigInt(out.clearValues[request] as bigint);
-    say("Step 2 of 2: bring the answer back. Confirm in your wallet");
+    say("Step 2 of 2: send the answer to the contract. Confirm in your wallet");
     const r = v === 0n
       ? await send({ address: coin.afterdark, abi: APP_ABI, functionName: "resolve", args: [ids[0], v, out.decryptionProof] })
       : await send({ address: coin.market, abi: MARKET_ABI, functionName: "alignAndResolve", args: [coin.afterdark, ids[0], v, out.decryptionProof] });
     await refresh();
-    if (v === 0n) return <>Not yet. The price stays hidden. <Tx hash={r.transactionHash}>See it on BscScan</Tx></>;
+    if (v === 0n) return <>Price not reached yet. The order keeps waiting, still hidden. <Tx hash={r.transactionHash}>See it on BscScan</Tx></>;
     const [sold] = parseEventLogs({ abi: APP_ABI, logs: r.logs, eventName: "Sold" });
-    return sold ? <>The light came on. Sold for {usd(Number(sold.args.proceeds) / 1e6, 2)}. <Tx hash={r.transactionHash}>See it on BscScan</Tx></>
-      : "It fired, but the market price was too low to sell at. Try the sale again, or take the coins back.";
+    return sold ? <>Price reached. Sold for {usd(Number(sold.args.proceeds) / 1e6, 2)}. <Tx hash={r.transactionHash}>See it on BscScan</Tx></>
+      : "The price was reached, but the sale would have paid too little. Try the sale again, or cancel and get the coins back.";
   };
 }
 
@@ -49,21 +49,20 @@ function Card({ o, now, mine, secret }: { o: Order; now: Price | undefined; mine
   const empty = secret && secret.amount === 0n && live;
   return (
     <li className={`card ${lit ? "lit" : ""} ${o.state === "Closed" ? "past" : ""}`} data-testid={key(o)}>
-      <span className="wd" aria-hidden="true" />
+      <div className="ct"><h3>{o.coin} <small>order {o.id}{!mine && <>, by {short(o.owner)}</>}</small></h3><span className="pill">{WORD[o.state]}</span></div>
       <div className="main">
-        <h3>{o.coin} <small>order {o.id}{!mine && <>, by {short(o.owner)}</>}</small></h3>
-        <p className="state">{WORD[o.state]}{o.state === "Sold" && <> {units(o.size)} {o.coin} for <b>{usd(Number(o.proceeds) / 1e6, 2)}</b></>}</p>
+        {o.state === "Sold" && <p className="state">Sold {units(o.size)} {o.coin} for <b>{usd(Number(o.proceeds) / 1e6, 2)}</b></p>}
         {(o.state !== "Closed" || secret) && <dl>
-          <div><dt>Price set</dt><dd>{secret ? usd(Number(secret.trigger) / 1e8) : <code>{short(o.trigger, 10, 6)}</code>}</dd></div>
-          <div><dt>Size</dt><dd>{secret ? `${units(secret.amount)} ${o.coin}` : o.size > 0n ? `${units(o.size)} ${o.coin}` : <code>{short(o.amount, 10, 6)}</code>}</dd></div>
+          <div><dt>Sells at</dt><dd>{secret ? usd(Number(secret.trigger) / 1e8) : <code>{short(o.trigger, 10, 6)}</code>}</dd></div>
+          <div><dt>Amount</dt><dd>{secret ? `${units(secret.amount)} ${o.coin}` : o.size > 0n ? `${units(o.size)} ${o.coin}` : <code>{short(o.amount, 10, 6)}</code>}</dd></div>
           <div><dt>Type</dt><dd>{secret ? (secret.below ? "Stop-loss" : "Take-profit") : <code>{short(o.below, 10, 6)}</code>}</dd></div>
         </dl>}
-        {empty && <p className="bad">This order locked nothing, because the wallet held less than the size asked for. Take it back and place it again.</p>}
+        {empty && <p className="bad">This order locked nothing, because the wallet held less than the amount asked for. Cancel it and place it again.</p>}
         {live && connected && !wrong && (
           <div className="acts">
-            {o.state !== "Unsold" && <button type="button" className="btn main sm" disabled={!!a.busy || same || (stale && o.state === "Waiting")} onClick={() => void a.run("Starting", (say) => check(o, say))}>{o.state === "Checking" ? "Finish the check" : "Check the price now"}</button>}
+            {o.state !== "Unsold" && <button type="button" className="btn main sm" disabled={!!a.busy || same || (stale && o.state === "Waiting")} onClick={() => void a.run("Starting", (say) => check(o, say))}>{o.state === "Checking" ? "Finish the check" : "Check price"}</button>}
             {o.state === "Unsold" && <button type="button" className="btn main sm" disabled={!!a.busy} onClick={() => void act("Trying the sale again", coin.market, MARKET_ABI, "alignAndSell", [coin.afterdark, BigInt(o.id)], "Done. The state above is up to date.")}>Try the sale again</button>}
-            {mine && o.state !== "Checking" && <button type="button" className="btn soft sm" disabled={!!a.busy} onClick={() => void act("Taking your coins back", coin.afterdark, APP_ABI, "close", [BigInt(o.id)], "Your coins are back in your hidden balance.")}>Take my coins back</button>}
+            {mine && o.state !== "Checking" && <button type="button" className="btn soft sm" disabled={!!a.busy} onClick={() => void act("Cancelling the order", coin.afterdark, APP_ABI, "close", [BigInt(o.id)], "Cancelled. Your coins are back in your private balance.")}>Cancel order</button>}
           </div>
         )}
         {live && same && <p className="hint">Checked at {usd(o.price)}. The next check opens when Chainlink posts a new price. The last one was {ago(now.at)}.</p>}
@@ -94,29 +93,29 @@ export function Mine({ prices }: { prices: Prices }) {
   return (
     <section className="list">
       <div className="head">
-        <div><h1>My orders</h1><p>Encrypted on the chain. Only this wallet can read them.</p></div>
+        <div><h1>My orders</h1><p>Your prices and amounts are encrypted. Only your wallet can read them.</p></div>
         {connected && !wrong && !!orders.data?.length && <div className="purse">
-          <span>Hidden dollars</span><b data-testid="cash">{shown && cash && (!money || cash.handle === money) ? usd(Number(cash!.value) / 1e6, 2) : "••••••"}</b>
-          <button type="button" className="btn soft sm" disabled={!!a.busy} onClick={() => (shown ? setSecrets(null) : void reveal())}>{shown ? "Hide again" : "Show me mine"}</button>
+          <span>Private dollars</span><b data-testid="cash">{shown && cash && (!money || cash.handle === money) ? usd(Number(cash!.value) / 1e6, 2) : "••••••"}</b>
+          <button type="button" className="btn soft sm" disabled={!!a.busy} onClick={() => (shown ? setSecrets(null) : void reveal())}>{shown ? "Hide" : "Show my numbers"}</button>
         </div>}
       </div>
       <Status a={a} />
-      {!connected ? <div className="none"><p>Connect the wallet you placed them with.</p><ConnectButton /></div>
+      {!connected ? <div className="none"><p>Connect your wallet to see your orders.</p><ConnectButton /></div>
         : wrong ? <div className="none"><SwitchButton /></div>
         : orders.isError ? <p className="none bad">The network did not answer. Trying again.</p>
         : !orders.data ? <p className="none">Reading the chain…</p>
-        : orders.data.length === 0 ? <div className="none"><p>No orders yet. Every window is dark because nobody is home.</p><a className="btn main" href="#/hide">Hide a stop</a></div>
+        : orders.data.length === 0 ? <div className="none"><p>You have no orders yet.</p><a className="btn main" href="#/new">Set a hidden stop-loss</a></div>
         : <ul className="cards">{orders.data.map((o) => <Card key={key(o)} o={o} now={prices?.[o.coin]} mine secret={secrets?.[key(o)]} />)}</ul>}
     </section>
   );
 }
 
-export function Street({ prices }: { prices: Prices }) {
+export function All({ prices }: { prices: Prices }) {
   const { me, connected } = useMe();
   const all = useStreet();
   return (
     <section className="list">
-      <div className="head"><div><h1>The street</h1><p>The latest orders, as anyone sees them. {connected ? "You can check any of them for its owner. You only learn whether it fired." : "Connect a wallet to run a check for someone. You only learn whether it fired."}</p></div></div>
+      <div className="head"><div><h1>All orders</h1><p>The latest orders, exactly as the public sees them. {connected ? "" : "Connect a wallet, then "}{connected ? "Press" : "press"} "Check price" on any order. You will learn only if it sells or keeps waiting.</p></div></div>
       {all.isError ? <p className="none bad">The network did not answer. Trying again.</p> : !all.data ? <p className="none">Reading the chain…</p>
         : <ul className="cards">{all.data.map((o) => <Card key={key(o)} o={o} now={prices?.[o.coin]} mine={!!me && me.toLowerCase() === o.owner.toLowerCase()} />)}</ul>}
     </section>

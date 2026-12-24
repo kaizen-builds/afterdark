@@ -49,16 +49,20 @@ code { font: 400 14px/1.4 var(--mono); color: var(--blue); overflow-wrap: anywhe
 @keyframes bl { 50% { background: var(--blue); } }
 button:disabled, input:disabled { cursor: default; }
 
-.view { position: sticky; top: 28px; }
-.house { position: relative; margin-top: 18px; padding: 20px 22px 20px 0; background: var(--blue); border-radius: 14px; overflow: hidden; }
-.fl { position: relative; display: grid; grid-template-columns: 92px repeat(6, 1fr); align-items: center; justify-items: center; height: 38px; }
-.fl span { justify-self: end; padding-right: 18px; font-size: 14px; color: #d9e2ff; font-variant-numeric: tabular-nums; }
-.fl i { width: min(56%, 42px); height: 27px; border-radius: 3px; background: var(--shut); }
-.fl i.me { background: var(--sun); outline: 2px solid var(--sun); outline-offset: 3px; }
-.now { position: absolute; left: 92px; right: -22px; top: 50%; height: 2px; background: #fff; font-size: 0; }
-.now::after { content: "Price now"; position: absolute; right: 0; bottom: 6px; background: #fff; color: var(--ink); border-radius: 5px 0 0 5px; font-size: 13.5px; font-weight: 720; padding: 2px 9px; }
-.says { margin-top: 18px; font-size: 18px; color: var(--mute); max-width: 30em; }
-.says strong { color: var(--ink); font-weight: 680; }
+.view { background: var(--card); border-radius: 18px; padding: clamp(24px, 3vw, 40px); }
+.view h2 { font-size: clamp(26px, 2.3vw, 33px); }
+.view p { margin-top: 12px; font-size: 18px; color: var(--mute); }
+.view p b { color: var(--ink); font-weight: 680; }
+.view table { width: 100%; margin-top: 28px; border-collapse: collapse; table-layout: fixed; font-size: 17px; font-variant-numeric: tabular-nums; }
+.view th, .view td { text-align: left; padding: 15px 18px; }
+.view tbody tr > * { border-top: 1px solid var(--edge); }
+.view thead th { font-weight: 700; }
+.view tbody th { padding-left: 0; font-weight: 500; color: var(--mute); }
+.view tr > :nth-child(2) { font-weight: 660; }
+.view tr > :nth-child(3) { background: var(--blue); color: #fff; border-color: #4a72ff; }
+.view thead tr > :nth-child(3) { border-radius: 14px 14px 0 0; }
+.view tbody tr:last-child > :nth-child(3) { border-radius: 0 0 14px 14px; }
+.view .hint { margin-top: 20px; font-size: 15px; }
 
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 30px; }
 .head p { margin-top: 10px; color: var(--mute); max-width: 34em; }
@@ -69,14 +73,13 @@ button:disabled, input:disabled { cursor: default; }
 .none { padding: 60px 0; color: var(--mute); font-size: 19px; }
 .none .btn { margin-top: 20px; }
 .cards { list-style: none; display: grid; gap: 10px; }
-.card { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: clamp(18px, 2.6vw, 34px); padding: 26px clamp(18px, 2.6vw, 34px); background: #fff; border-radius: 16px; }
-.wd { width: 46px; height: 64px; border-radius: 5px; background: var(--blue); }
-.card.lit .wd { background: var(--sun); }
-.card.past .wd { background: var(--pane); }
+.card { padding: 26px clamp(18px, 2.6vw, 34px); background: #fff; border-radius: 16px; }
+.ct { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.pill { flex: none; padding: 4px 13px; border-radius: 99px; background: var(--pane); font-size: 15px; font-weight: 620; }
+.card.lit .pill { background: var(--sun); }
 .card h3 { font-size: 23px; }
 .card h3 small { font-size: 15px; font-weight: 500; font-stretch: 100%; letter-spacing: 0; color: var(--mute); margin-left: 6px; }
-.state { color: var(--mute); }
-.card.lit .state { color: var(--ink); font-weight: 560; }
+.state { margin-top: 6px; }
 .card dl { display: flex; flex-wrap: wrap; gap: 12px 46px; margin-top: 16px; }
 .card dt { font-size: 14.5px; color: var(--mute); }
 .card dd { font-size: 19px; font-weight: 640; font-variant-numeric: tabular-nums; }
@@ -88,14 +91,9 @@ footer p:first-child { display: flex; flex-wrap: wrap; gap: 6px 30px; }
 footer b { color: var(--ink); font-weight: 640; font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) {
   .desk { grid-template-columns: minmax(0, 1fr); }
-  .view { position: static; }
   .bar { flex-wrap: wrap; gap: 10px 12px; padding-top: 14px; padding-bottom: 10px; }
   .bar .logo { margin-right: auto; }
   .bar nav { order: 3; width: 100%; margin: 0; }
   .bar nav a { flex: 1; justify-content: center; padding: 0 6px; font-size: 15.5px; }
-  .card { grid-template-columns: 26px minmax(0, 1fr); }
-  .wd { width: 26px; height: 38px; }
-  .fl { grid-template-columns: 84px repeat(6, 1fr); }
-  .fl span { padding-right: 12px; }
-  .now { left: 84px; }
+  .view th, .view td { padding: 14px 10px; font-size: 16px; }
 }
