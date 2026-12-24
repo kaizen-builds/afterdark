@@ -11,14 +11,27 @@ export function lastDay(points: Point[], now: number): Point[] {
   return last && last.at < now ? [...day, { at: now, usd: last.usd }] : day;
 }
 
+export interface Candle { at: number; open: number; high: number; low: number; close: number }
+/** The day cut into equal candles. A candle with no new reading stays flat at the last price. */
+export function candles(day: Point[], n: number): Candle[] {
+  const t0 = day[0]!.at, step = (day.at(-1)!.at - t0) / n;
+  let i = 0, close = day[0]!.usd;
+  return Array.from({ length: n }, (_, k) => {
+    const open = close, end = k === n - 1 ? Infinity : t0 + step * (k + 1);
+    let high = open, low = open;
+    for (; i < day.length && day[i]!.at < end; i++) { close = day[i]!.usd; high = Math.max(high, close); low = Math.min(low, close); }
+    return { at: t0 + step * k, open, high, low, close };
+  });
+}
+
 /**
- * Top and bottom of the chart: at least 10% each way, so the scale stays put and the lines move while
- * someone types. A level more than 20% away is not fitted, or the price would look flat.
+ * Top and bottom of the chart: at least 5% each way, so the scale stays put and the lines move while
+ * someone types. A level more than 15% away is not fitted, or the price would look flat.
  */
 export function range(points: Point[], levels: (number | null)[]): { lo: number; hi: number } {
   const usd = points.map((p) => p.usd), now = usd.at(-1) ?? 0;
-  const near = levels.filter((l): l is number => l !== null && Math.abs(l / now - 1) <= 0.2);
-  const lo = Math.min(...usd, ...near, now * 0.9), hi = Math.max(...usd, ...near, now * 1.1), pad = (hi - lo) * 0.05;
+  const near = levels.filter((l): l is number => l !== null && Math.abs(l / now - 1) <= 0.15);
+  const lo = Math.min(...usd, ...near, now * 0.95), hi = Math.max(...usd, ...near, now * 1.05), pad = (hi - lo) * 0.05;
   return { lo: lo - pad, hi: hi + pad };
 }
 
@@ -31,5 +44,6 @@ export function ticks(lo: number, hi: number): number[] {
   return out;
 }
 
-export const nearest = (points: Point[], at: number) =>
-  points.reduce((best, p, i) => (Math.abs(p.at - at) < Math.abs(points[best]!.at - at) ? i : best), 0);
+/** How far the price moved over the day, in percent. */
+export const change = (day: Point[]) => (day.length > 1 ? (day.at(-1)!.usd / day[0]!.usd - 1) * 100 : 0);
+export const signed = (n: number, digits = 2) => `${n > 0 ? "+" : ""}${n.toFixed(digits)}%`;

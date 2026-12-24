@@ -16,57 +16,81 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="logo" href="/"><img src="/logo-on-colour.svg" alt="Afterdark" width="161" height="25"></a>
-  <nav aria-label="Main"><a href="#how">How it works</a><a href="#compare">Compare</a><a href="#live">Live orders</a><a href="#faq">Questions</a><a href="#behind">What’s behind it</a></nav>
-  <a class="btn ink sm" href="/app/">Open the app</a>
+  <a class="logo" href="/"><img src="/logo.svg" alt="Afterdark" width="161" height="25"></a>
+  <nav aria-label="Main"><a href="#leak">The leak</a><a href="#how">How it works</a><a href="#trust">Trust</a><a href="#live">Live orders</a><a href="#faq">Questions</a></nav>
+  <a class="btn main sm" href="/app/">Open the app</a>
 </header>
 
 <main id="main">
 <section class="hero">
   <div class="say">
     <h1>Nobody can see where you’ll sell.</h1>
-    <p>On a public blockchain, your stop&#8209;loss and take&#8209;profit tell everyone your price. Afterdark encrypts both, and sells when the market gets there. Not even we can read them.</p>
-    <div class="acts"><a class="btn ink" href="/app/">Place a hidden order</a><a class="btn clear" href="#how">How it works</a></div>
+    <div>
+      <p>On a public blockchain, your stop&#8209;loss and take&#8209;profit tell everyone your price. Afterdark encrypts both, and sells when the market gets there. Not even we can read them.</p>
+      <div class="acts"><a class="btn main" href="/app/">Place a hidden order</a><a class="btn" href="#leak">See the leak</a></div>
+    </div>
   </div>
-  <div class="try" id="try">
-    <div class="tt">
-      <div class="seg" role="group" aria-label="Coin"><button type="button" data-sym="BTC" aria-pressed="true">BTC</button><button type="button" data-sym="BNB" aria-pressed="false">BNB</button><button type="button" data-sym="ETH" aria-pressed="false">ETH</button></div>
-      <p><b id="now">…</b> now</p>
+  <div class="term" id="try">
+    <div class="tt" role="group" aria-label="Coin"><button type="button" data-sym="BTC" aria-pressed="true"><b>BTC</b> <span class="num"></span> <span class="num ch"></span></button><button type="button" data-sym="BNB" aria-pressed="false"><b>BNB</b> <span class="num"></span> <span class="num ch"></span></button><button type="button" data-sym="ETH" aria-pressed="false"><b>ETH</b> <span class="num"></span> <span class="num ch"></span></button></div>
+    <div class="screen"><div class="plot" role="group" aria-label="Price over the last 24 hours, with a stop-loss and a take-profit you can drag"></div><p class="cover" role="status">Loading the price…</p></div>
+    <div class="slip">
+      <div class="seg" role="group" aria-label="Who is looking"><button type="button" data-view="me" aria-pressed="true">You see</button><button type="button" data-view="all" aria-pressed="false">Everyone else</button></div>
+      <dl><div><dt>Sell</dt><dd class="num" id="v-size">…</dd></div><div class="high"><dt>Take-profit</dt><dd class="num" id="v-high">…</dd></div><div class="low"><dt>Stop-loss</dt><dd class="num" id="v-low">…</dd></div></dl>
+      <p id="say">Drag the two lines on the chart. The order sells when the price reaches either one.</p>
+      <a class="btn main" id="place" href="/app/">Use these prices</a>
     </div>
-    <div class="plot">
-      <svg aria-hidden="true"></svg>
-      <div class="ln" id="line-high"><button type="button" role="slider" aria-label="Take-profit" aria-orientation="vertical">Take-profit</button></div>
-      <div class="ln" id="line-low"><button type="button" role="slider" aria-label="Stop-loss" aria-orientation="vertical">Stop-loss</button></div>
-      <p class="wait" role="status">Loading the price…</p>
-    </div>
-    <div class="seg who" role="group" aria-label="Who is looking"><button type="button" data-view="me" aria-pressed="true">You see</button><button type="button" data-view="all" aria-pressed="false">Everyone else sees</button></div>
-    <dl><div><dt>Stop-loss</dt><dd id="v-low">…</dd></div><div><dt>Take-profit</dt><dd id="v-high">…</dd></div><div><dt>Amount</dt><dd id="v-size">…</dd></div></dl>
-    <p class="cap" id="say">Real price, last 24 hours. Drag the two lines. It sells when either is reached.</p>
-    <a class="use" id="place" href="/app/">Use these prices in the app</a>
+  </div>
+  <p class="src">Real prices from Chainlink on BNB Chain testnet, last 24 hours. Nothing you do here is sent anywhere.</p>
+</section>
+
+<section class="leak" id="leak">
+  <div class="lh"><h2>A public order shows your hand.</h2><p>Leave a stop-loss or a take-profit on a public blockchain and anyone can read your price and your size. They can push the price to it, or trade ahead of you.</p></div>
+  <div class="two">
+    <div class="paper"><h3>A public order <small>Example</small></h3><dl id="open"><div><dt>Coin</dt><dd>BTC</dd></div><div><dt>Stop-loss</dt><dd>…</dd></div><div><dt>Take-profit</dt><dd>…</dd></div><div><dt>Amount</dt><dd>0.5 BTC</dd></div></dl><p>Anyone can see exactly where this trader gives up.</p></div>
+    <div class="paper dark"><h3>An Afterdark order <small id="sealed-id">Live from the chain</small></h3><dl id="sealed"><div><dt>Coin</dt><dd>…</dd></div><div><dt>Stop-loss</dt><dd>…</dd></div><div><dt>Take-profit</dt><dd>…</dd></div><div><dt>Amount</dt><dd>…</dd></div></dl><p>The numbers are there, but encrypted. Nobody can even tell if both prices were set.</p></div>
   </div>
 </section>
 
 <section class="how" id="how">
-  <h2>How it works</h2>
+  <h2>How an order runs</h2>
   <ol>
-    <li><h3>Set your prices</h3><p>Pick a coin, an amount, and the price to sell at if it falls, if it rises, or both. Your browser encrypts them with the Zama SDK before anything is sent.</p></li>
-    <li><h3>The contract checks blind</h3><p>It compares your prices with the market while they stay encrypted. Only one answer comes out: wait, or sell this much.</p></li>
-    <li><h3>It sells for you</h3><p>When a price is reached, your coins are sold on PancakeSwap. The dollars land in your private balance.</p></li>
+    <li><small>Your browser, with the Zama SDK</small><h3>Encrypt</h3><p>Pick a coin, an amount and your prices. They are encrypted before anything is sent.</p></li>
+    <li><small>Your wallet, on BNB Chain</small><h3>Lock</h3><p>One transaction locks your coins in the contract, behind the hidden prices.</p></li>
+    <li><small>Chainlink price, Zama encryption</small><h3>Check</h3><p>The contract compares your prices with the market while they stay encrypted. Only one answer comes out: wait, or sell this much.</p></li>
+    <li><small>PancakeSwap</small><h3>Sell</h3><p>When a price is reached, your coins are sold. The dollars land in your private balance.</p></li>
   </ol>
 </section>
 
-<section class="compare" id="compare">
-  <h2>Same order, two views</h2>
+<section class="rules" id="rules">
+  <div class="lh"><h2>The contract decides. We don’t.</h2><p>These rules are in the code. They are the same for everyone, including us.</p></div>
   <table>
-    <thead><tr><td></td><th scope="col">Public order</th><th scope="col">Afterdark</th></tr></thead>
+    <thead><tr><th scope="col">Rule</th><th scope="col">What the contract does</th><th scope="col">What it stops</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Your stop-loss price</th><td>Visible</td><td>Hidden</td></tr>
-      <tr><th scope="row">Your take-profit price</th><td>Visible</td><td>Hidden</td></tr>
-      <tr><th scope="row">Your amount</th><td>Visible</td><td>Hidden until it sells</td></tr>
-      <tr><th scope="row">If you set one price or both</th><td>Visible</td><td>Hidden</td></tr>
-      <tr><th scope="row">Your wallet address and the coin</th><td>Visible</td><td>Visible</td></tr>
+      <tr><th scope="row">The price is real</th><td data-h="What it does">Reads Chainlink itself. Nobody can type in a price.</td><td data-h="What it stops">Someone faking a crash to sell your coins.</td></tr>
+      <tr><th scope="row">The price is recent</th><td data-h="What it does">Refuses a price older than 3 hours.</td><td data-h="What it stops">Selling on a price from yesterday.</td></tr>
+      <tr><th scope="row">One look per price</th><td data-h="What it does">Checks each order once for every new Chainlink price.</td><td data-h="What it stops">Repeating the same check again and again.</td></tr>
+      <tr><th scope="row">The answer is signed</th><td data-h="What it does">Accepts only an answer signed by Zama’s network.</td><td data-h="What it stops">Anyone making up a "sell" or a "wait".</td></tr>
+      <tr><th scope="row">The sale is fair</th><td data-h="What it does">Refuses to sell for less than 97% of the market price.</td><td data-h="What it stops">A sale at a terrible price.</td></tr>
     </tbody>
   </table>
+</section>
+
+<section class="trust" id="trust">
+  <h2>What we can’t do, and what you should know</h2>
+  <div class="two">
+    <div><h3>We can’t</h3><dl>
+      <div><dt>Read your order</dt><dd>Only your wallet can. The key is split between separate operators in Zama’s network, so you trust that network, not us.</dd></div>
+      <div><dt>Take your coins</dt><dd>The contract can only sell them for you or give them back.</dd></div>
+      <div><dt>Pause or change it</dt><dd>The contract has no owner and no off switch.</dd></div>
+      <div><dt>Keep you in</dt><dd>You can cancel and get your coins back until the order sells. If a check is running, it finishes first.</dd></div>
+    </dl></div>
+    <div><h3>Know this first</h3><dl>
+      <div><dt>It does not run by itself yet</dt><dd>Someone has to press "Check price". Anyone can.</dd></div>
+      <div><dt>A sale is public</dt><dd>Once it sells, people see the amount and the dollars. They can guess which price was reached.</dd></div>
+      <div><dt>It is not audited</dt><dd>No security firm has checked the code. It runs on a test network, with test money.</dd></div>
+      <div><dt>Some things always show</dt><dd>Your wallet address, the coin, and the time you placed the order.</dd></div>
+    </dl></div>
+  </div>
 </section>
 
 <section class="live" id="live">
@@ -76,37 +100,36 @@
     <tbody id="rows"><tr data-coin="BTC"></tr><tr data-coin="BNB"></tr><tr data-coin="ETH"></tr></tbody>
   </table>
   <p class="small"><span id="fresh">Reading BNB Chain testnet…</span> <a href="/app/#/all">See all orders</a></p>
-</section>
 
-<section class="faq" id="faq">
-  <h2>Fair questions</h2>
-  <div class="qa">
-    <div><h3>Can you read my order?</h3><p>No. Only your wallet can. The key is split between separate operators in Zama’s network, so you trust that network, not us.</p></div>
-    <div><h3>Can anyone take my coins?</h3><p>No. The contract can only sell them for you or give them back. It has no owner, and nobody can pause or change it.</p></div>
-    <div><h3>Does it run by itself?</h3><p>Not yet. Someone has to press "Check price", and anyone can. On the test network, a new price can take over an hour.</p></div>
-    <div><h3>What shows after a sale?</h3><p>The amount and the dollars you got. People can also guess which price was reached, and that it was somewhere between the last two checks.</p></div>
-    <div><h3>Can it sell below my stop-loss?</h3><p>Yes, if the market drops fast. It will not sell for less than 97% of the market price. Until it sells, you can cancel and get your coins back.</p></div>
-    <div><h3>Is this real money?</h3><p>No. It runs on a test network with free test coins, and the PancakeSwap pools hold our own test coins. It has not been audited.</p></div>
-  </div>
-</section>
-
-<section class="proof" id="proof">
-  <h2>Don’t take our word for it</h2>
-  <p class="lead">For each coin, one order had to wait, one had to sell at its stop-loss and one at its take-profit. A second wallet ran the checks, tried to read the hidden prices, and was refused.</p>
-  <table><thead><tr><th>Coin</th><th>No price reached</th><th>Stop-loss reached</th><th>Take-profit reached</th><th>Check to sale</th></tr></thead><tbody id="runs"></tbody></table>
+  <div class="lh proof"><h2>Don’t take our word for it</h2><p>We tested three orders for each coin: one that had to wait, one that had to sell at its stop-loss, one at its take-profit. A second wallet ran the checks, tried to read the hidden prices, and was refused.</p></div>
+  <table>
+    <thead><tr><th>Coin</th><th>No price reached</th><th>Stop-loss reached</th><th>Take-profit reached</th><th>Check to sale</th></tr></thead>
+    <tbody id="runs"></tbody>
+  </table>
   <p class="small">The selling orders were set so one price was already reached. They do not show a real market move. <a href="https://github.com/kaizen-builds/afterdark" rel="noopener">See the code and tests</a></p>
 </section>
 
-<section class="behind" id="behind">
-  <h2>What’s behind it</h2>
+<section class="faq" id="faq">
+  <h2>Questions</h2>
+  <div>
+    <details open><summary>What is a stop-loss? What is a take-profit?</summary><p>A stop-loss sells your coin if the price falls to a number you choose, so a bad day does not get worse. A take-profit sells it if the price rises to a number you choose, so you keep the gain.</p></details>
+    <details><summary>Do I need to set both?</summary><p>No. Set one or both. Nobody else can tell which you did.</p></details>
+    <details><summary>Can it sell below my stop-loss?</summary><p>Yes, if the market drops fast between two checks. It sells at the market price at that moment, and never for less than 97% of it.</p></details>
+    <details><summary>How often is the price checked?</summary><p>When someone presses "Check price" and Chainlink has a new price. On the test network, a new price can take over an hour.</p></details>
+    <details><summary>What do I need to try it?</summary><p>A wallet such as MetaMask and a little test BNB for fees. The app gives you free test coins. No email, no password.</p></details>
+    <details><summary>Is this real money?</summary><p>No. The coins are test coins, and the PancakeSwap pools hold our own test coins too.</p></details>
+  </div>
+</section>
+
+<section class="end">
+  <h2>Set your price. Keep it to yourself.</h2>
+  <a class="btn" href="/app/">Place a hidden order</a>
   <dl>
-    <div><dt>Zama</dt><dd>Keeps your prices and amount encrypted, even while the contract is checking them.</dd></div>
-    <div><dt>Your wallet</dt><dd>You connect it to place an order. No email, no password. Only your wallet can read your numbers.</dd></div>
-    <div><dt>Chainlink</dt><dd>Gives the market price. We cannot type in a price ourselves.</dd></div>
-    <div><dt>PancakeSwap</dt><dd>Where your coins are sold when the time comes.</dd></div>
-    <div><dt>BNB Chain</dt><dd>Where the contracts run. For now, on its test network.</dd></div>
+    <div><dt>Zama</dt><dd>Keeps your numbers encrypted, even while the contract checks them.</dd></div>
+    <div><dt>Chainlink</dt><dd>Gives the market price.</dd></div>
+    <div><dt>PancakeSwap</dt><dd>Where your coins are sold.</dd></div>
+    <div><dt>BNB Chain</dt><dd>Where the contracts run. For now, its test network.</dd></div>
   </dl>
-  <a class="btn white" href="/app/">Open the app</a>
 </section>
 </main>
 

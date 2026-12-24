@@ -1,44 +1,44 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDisconnect } from "wagmi";
-import { ago, COINS, EXPLORER, short, SYMBOLS, usd } from "../lib/chain";
+import { COINS, EXPLORER, short, SYMBOLS } from "../lib/chain";
 import { ConnectButton, useMe, useMyOrders, usePrices } from "./use";
-import { All, Mine } from "./Orders";
-import { Ticket } from "./Ticket";
+import { Book, type View } from "./Orders";
+import { Desk } from "./Ticket";
 
-const TABS = [["new", "New order"], ["orders", "My orders"], ["all", "All orders"]] as const;
-type Tab = (typeof TABS)[number][0];
-const tabNow = (): Tab => TABS.find(([t]) => window.location.hash === `#/${t}`)?.[0] ?? "new";
-
+/** One screen: the market, the ticket, and the orders under the chart. #/orders and #/all open the table. */
 export function App() {
-  const [tab, setTab] = useState<Tab>(tabNow);
-  useEffect(() => {
-    const go = () => { setTab(tabNow()); window.scrollTo(0, 0); };
-    window.addEventListener("hashchange", go);
-    return () => window.removeEventListener("hashchange", go);
-  }, []);
   const { me, connected } = useMe();
   const { disconnect } = useDisconnect();
   const prices = usePrices();
+  const [view, setView] = useState<View | null>(null);
   const live = useMyOrders(me).data?.filter((o) => o.state !== "Sold" && o.state !== "Closed").length ?? 0;
+  const go = useCallback(() => {
+    const to = window.location.hash === "#/orders" ? "mine" : window.location.hash === "#/all" ? "all" : null;
+    if (to) setView(to);
+    if (to) document.getElementById("book")?.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
+  }, []);
+  useEffect(() => {
+    if (window.location.hash.length > 2) go();
+    // A second click on the same link does not change the address, so clicks count too.
+    const click = (e: MouseEvent) => { if ((e.target as Element).closest('a[href^="#/"]')) setTimeout(go); };
+    document.addEventListener("click", click);
+    window.addEventListener("hashchange", go);
+    return () => { document.removeEventListener("click", click); window.removeEventListener("hashchange", go); };
+  }, [go]);
   return (
     <>
       <header className="bar">
         <a className="logo" href="/"><img src="/logo.svg" alt="Afterdark" width="161" height="25" /></a>
-        <nav aria-label="Main">
-          {TABS.map(([t, label]) => <a key={t} href={`#/${t}`} aria-current={tab === t ? "page" : undefined}>{label}{t === "orders" && live > 0 && <small>{live}</small>}</a>)}
-        </nav>
+        <nav aria-label="Main"><a className="wide" href="#/new">Trade</a><a href="#/orders">Orders{live > 0 && <small>{live}</small>}</a><a className="wide" href="/#faq">Questions</a></nav>
+        <span className="net">BNB Chain testnet</span>
         {connected && me
-          ? <button type="button" className="btn soft sm" title="Disconnect" onClick={() => disconnect()}>{short(me)}</button>
+          ? <button type="button" className="btn sm" title="Disconnect" onClick={() => disconnect()}>{short(me)}</button>
           : <ConnectButton className="btn main sm" label="Connect" />}
       </header>
-      <main>
-        {tab === "new" && <Ticket prices={prices} />}
-        {tab === "orders" && <Mine prices={prices} />}
-        {tab === "all" && <All prices={prices} />}
-      </main>
+      <main><Desk prices={prices}><Book prices={prices} view={view ?? (connected ? "mine" : "all")} setView={setView} /></Desk></main>
       <footer>
-        <p>{prices ? SYMBOLS.map((s) => <span key={s}>{s} <b>{usd(prices[s].usd)}</b> {ago(prices[s].at)}</span>) : <span>Reading Chainlink…</span>}</p>
-        <p>BNB Chain testnet. Test money only, unaudited. {SYMBOLS.map((s, i) => <span key={s}>{i > 0 && ", "}<a href={`${EXPLORER}/address/${COINS[s].afterdark}`} target="_blank" rel="noreferrer">{s} contract</a></span>)}. Build {__BUILD_ID__}</p>
+        <p>Test money only, unaudited. Contracts: {SYMBOLS.map((s, i) => <span key={s}>{i > 0 && ", "}<a href={`${EXPLORER}/address/${COINS[s].afterdark}`} target="_blank" rel="noreferrer">{s}</a></span>)}.</p>
+        <p>Build {__BUILD_ID__}</p>
       </footer>
     </>
   );

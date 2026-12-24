@@ -1,0 +1,107 @@
+// The price chart on the website and in the app: half-hour candles built from Chainlink's
+// own readings, and two lines anyone can drag. The lines exist only on this screen.
+import { candles, range, ticks, type Point } from "./chart";
+import { usd } from "./chain";
+
+export type Side = "high" | "low";
+export interface Scene { day: Point[]; low: number | null; high: number | null; sealed?: boolean; locked?: boolean }
+const NAME = { high: "Take-profit", low: "Stop-loss" }, SIDES = ["high", "low"] as const;
+const BARS = 48, TOP = 8, FOOT = 28, GAP = 0.005; // a dragged line stays half a percent off the market
+const clock = (at: number) => new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+export function mountPlot(box: HTMLElement, onMove: (side: Side, usd: number) => void) {
+  box.innerHTML = `<svg aria-hidden="true"></svg><div class="ln mkt" hidden><span class="at"><b></b></span></div>${SIDES.map((k) =>
+    `<div class="ln ${k}" hidden><button type="button" role="slider" aria-orientation="vertical" aria-label="${NAME[k]}"><span><i></i><b></b></span></button><span class="at"><b></b></span></div>`).join("")}<p class="tip" hidden></p>`;
+  const $ = <T extends Element>(q: string) => box.querySelector<T>(q)!;
+  const svg = $<SVGSVGElement>("svg"), tip = $<HTMLElement>(".tip"), mkt = $<HTMLElement>(".mkt");
+  const line = { high: $<HTMLElement>(".ln.high"), low: $<HTMLElement>(".ln.low") };
+  const grip = { high: $<HTMLButtonElement>(".high button"), low: $<HTMLButtonElement>(".low button") };
+  let scene: Scene = { day: [], low: null, high: null }, held: { lo: number; hi: number } | null = null, hover: number | null = null;
+
+  const now = () => scene.day.at(-1)!.usd;
+  function scale() {
+    const { lo, hi } = held ?? range(scene.day, [scene.low, scene.high]);
+    const W = box.clientWidth, H = box.clientHeight, base = H - FOOT, right = W - parseFloat(getComputedStyle(box).getPropertyValue("--side"));
+    return { lo, hi, W, H, base, right, y: (v: number) => TOP + ((hi - v) / (hi - lo)) * (base - TOP), back: (y: number) => hi - ((y - TOP) / (base - TOP)) * (hi - lo) };
+  }
+  function draw() {
+    const on = scene.day.length > 1 && box.clientWidth > 200;
+    mkt.hidden = !on;
+    for (const k of SIDES) line[k].hidden = !on || scene[k] === null;
+    if (!on) { svg.innerHTML = ""; tip.hidden = true; return; }
+    const { lo, hi, W, H, base, right, y } = scale(), bars = candles(scene.day, BARS), step = right / BARS, w = Math.max(2, Math.round(step * 0.62));
+    const taken = [now(), ...(scene.sealed ? [] : [scene.low, scene.high])].flatMap((v) => (v === null ? [] : [y(v)]));
+    const t0 = scene.day[0]!.at, t1 = scene.day.at(-1)!.at;
+    const zones = scene.sealed ? "" : SIDES.map((k) => {
+      const v = scene[k];
+      if (v === null || v > hi || v < lo) return "";
+      return `<rect class="zone-${k}" width="${right}" y="${k === "high" ? 0 : y(v)}" height="${k === "high" ? y(v) : base - y(v)}"/>`;
+    }).join("");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.innerHTML = zones
+      + ticks(lo, hi).map((v) => `<line class="grid" x2="${right}" y1="${y(v)}" y2="${y(v)}"/>${y(v) < base - 12 && taken.every((t) => Math.abs(t - y(v)) > 20) ? `<text x="${W - 4}" y="${y(v) + 4}" text-anchor="end">${usd(v)}</text>` : ""}`).join("")
+      + `<line class="axis" x1="${right}" x2="${right}" y2="${base}"/><line class="axis" x2="${W}" y1="${base}" y2="${base}"/>`
+      + (W > 620 ? [0, 0.25, 0.5, 0.75] : [0, 0.5]).map((f) => `<text x="${Math.max(4, f * right)}" y="${H - 8}" text-anchor="${f ? "middle" : "start"}">${clock(t0 + f * (t1 - t0))}</text>`).join("") + `<text x="${right - 4}" y="${H - 8}" text-anchor="end">Now</text>`
+      + bars.map((c, i) => {
+        const x = Math.round((i + 0.5) * step), top = y(Math.max(c.open, c.close)), tall = Math.max(1.5, Math.abs(y(c.open) - y(c.close)));
+        return `<g class="${c.close > c.open ? "bar-up" : "bar-down"}"><line x1="${x}" x2="${x}" y1="${y(c.high)}" y2="${y(c.low)}"/><rect x="${x - w / 2}" y="${top}" width="${w}" height="${tall}"/></g>`;
+      }).join("")
+      + `<line class="now" x2="${right}" y1="${y(now())}" y2="${y(now())}"/>`
+      + (hover === null ? "" : `<line class="cross" x1="${Math.round((hover + 0.5) * step)}" x2="${Math.round((hover + 0.5) * step)}" y2="${base}"/>`);
+    mkt.style.transform = `translateY(${y(now())}px)`;
+    mkt.querySelector("b")!.textContent = usd(now());
+    for (const k of SIDES) {
+      const v = scene[k];
+      if (v === null) continue;
+      const far = v > hi ? " (far above)" : v < lo ? " (far below)" : "";
+      line[k].style.transform = `translateY(${Math.min(base - 14, Math.max(TOP + 12, y(v)))}px)`;
+      line[k].style.opacity = scene.sealed ? "0" : "1";
+      grip[k].querySelector("b")!.textContent = NAME[k] + far;
+      line[k].querySelector(".at b")!.textContent = usd(v);
+      grip[k].disabled = !!scene.sealed || !!scene.locked;
+      const ends = k === "high" ? [now() * (1 + GAP), Math.max(hi, v)] : [Math.min(lo, v), now() * (1 - GAP)];
+      for (const [name, value] of Object.entries({ valuenow: v, valuetext: usd(v), valuemin: Math.round(ends[0]!), valuemax: Math.round(ends[1]!) })) grip[k].setAttribute(`aria-${name}`, String(value));
+    }
+    tip.hidden = hover === null;
+    if (hover !== null) {
+      const c = bars[hover]!, x = (hover + 0.5) * step;
+      tip.innerHTML = `<b>${clock(c.at)}</b>${[["Open", c.open], ["High", c.high], ["Low", c.low], ["Close", c.close]].map(([n, v]) => `<span>${n}</span><span>${usd(v as number)}</span>`).join("")}`;
+      tip.style.left = `${x > right / 2 ? Math.max(0, x - 176) : x + 16}px`;
+    }
+  }
+  const put = (k: Side, v: number) => {
+    const { lo, hi } = scale();
+    onMove(k, k === "high" ? Math.min(hi, Math.max(now() * (1 + GAP), v)) : Math.max(lo, Math.min(now() * (1 - GAP), v)));
+  };
+
+  for (const k of SIDES) {
+    let from = 0;
+    const g = grip[k], top = () => box.getBoundingClientRect().top;
+    g.addEventListener("pointerdown", (e) => {
+      if (g.disabled) return;
+      const { lo, hi, y } = scale();
+      held = { lo, hi }; hover = null; // the scale must not move under the finger
+      g.setPointerCapture(e.pointerId);
+      from = e.clientY - (top() + Math.min(y(lo), Math.max(TOP, y(scene[k]!))));
+      draw();
+    });
+    g.addEventListener("pointermove", (e) => { if (g.hasPointerCapture(e.pointerId)) put(k, scale().back(e.clientY - from - top())); });
+    for (const end of ["pointerup", "pointercancel"] as const) g.addEventListener(end, () => { held = null; draw(); });
+    g.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowUp" || e.key === "ArrowRight" ? 1 : e.key === "ArrowDown" || e.key === "ArrowLeft" ? -1 : 0;
+      if (d && !g.disabled) { e.preventDefault(); put(k, scene[k]! + d * now() * GAP); }
+    });
+  }
+  const look = (e: PointerEvent) => {
+    if (held || scene.day.length < 2) return;
+    const x = e.clientX - box.getBoundingClientRect().left, { right } = scale();
+    const next = x < 0 || x > right || (e.target as Element).closest("button") ? null : Math.min(BARS - 1, Math.floor((x / right) * BARS));
+    if (next !== hover) { hover = next; draw(); }
+  };
+  box.addEventListener("pointermove", look);
+  box.addEventListener("pointerdown", look);
+  box.addEventListener("pointerleave", () => { hover = null; draw(); });
+  const watch = new ResizeObserver(draw);
+  watch.observe(box);
+  return { set(s: Scene) { scene = s; draw(); }, stop() { watch.disconnect(); box.innerHTML = ""; } };
+}
