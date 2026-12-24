@@ -1,29 +1,27 @@
 // One full order on BSC testnet: shield, place, wait, fire, sell, get shielded dollars.
-//   OWNER_KEY_FILE=… STRANGER_KEY_FILE=… node scripts/run-order.mjs
+//   OWNER_KEY_FILE=… STRANGER_KEY_FILE=… node scripts/run-order.mjs BTC
 import fs from "node:fs";
 import path from "node:path";
-import { parseAbi } from "viem";
 import { art, decryptAs, events, feedNow, read, retry, ROOT, send, STATES, wallet } from "./lib.mjs";
 
 const A = wallet(process.env.OWNER_KEY_FILE), B = wallet(process.env.STRANGER_KEY_FILE);
 const d = JSON.parse(fs.readFileSync(path.join(ROOT, "contracts/deployments/bsc-testnet.json"), "utf8"));
-const FILE = path.join(ROOT, "contracts/deployments/order-run.json");
-const app = d.contracts.afterdark.address, cBTC = d.contracts.cBTC.address, btc = d.contracts.tBTC.address, market = d.contracts.testMarket.address;
+const SYM = process.argv[2] ?? "BTC", c = d.coins[SYM];
+const FILE = path.join(ROOT, `contracts/deployments/order-run-${SYM.toLowerCase()}.json`);
+const app = c.contracts.afterdark.address, shielded = c.contracts.shielded.address, market = c.contracts.market.address;
 const APP = art("Afterdark", "Afterdark").abi, TOKEN = art("ShieldedToken", "ShieldedToken").abi, MARKET = art("test/Testnet", "TestMarket").abi;
-const ERC = parseAbi(["function mint(address,uint256)", "function approve(address,uint256) returns (bool)"]);
-const out = { chainId: 97, app, owner: A.address, stranger: B.address, steps: {} };
+const out = { chainId: 97, coin: SYM, app, owner: A.address, stranger: B.address, steps: {} };
 const t0 = Date.now();
 const note = (k, v) => { out.steps[k] = v; console.log(((Date.now() - t0) / 1000).toFixed(1) + "s", k, JSON.stringify(v)); };
 const M = 1_000_000n;
 const order = (id) => read(app, APP, "order", [id]);
 const balance = async (token) => { const h = await read(token, TOKEN, "confidentialBalanceOf", [A.address]); return BigInt(h) === 0n ? 0n : BigInt(await decryptAs(A, token, h)); };
 
-const { price } = await feedNow();
-note("price", { btcUsd: Number(price) / 1e8 });
-await send(A, btc, ERC, "mint", [A.address, 3n * 10n ** 8n]);
-await send(A, btc, ERC, "approve", [cBTC, 3n * 10n ** 8n]);
-note("shield", { tx: (await send(A, cBTC, TOKEN, "wrap", [A.address, 3n * 10n ** 8n])).transactionHash, amount: "3 tBTC" });
-note("allow", { tx: (await send(A, cBTC, TOKEN, "setOperator", [app, 281474976710655n])).transactionHash });
+const { price } = await feedNow(c.feed);
+note("price", { usd: Number(price) / 1e8 });
+note("faucet", { tx: (await send(A, market, MARKET, "faucet", [3n * 10n ** 18n])).transactionHash, amount: `3 ${SYM}, already shielded` });
+const coinBefore = await balance(shielded);
+note("allow", { tx: (await send(A, shielded, TOKEN, "setOperator", [app, 281474976710655n])).transactionHash });
 const usdBefore = await balance(d.cUSD);
 
 async function place(units, pct, below) {
@@ -49,7 +47,7 @@ note("place, stop above the price", { ...fire, id: Number(fire.id) });
 note("round, should wait", await round(wait.id));
 note("round, should sell", await round(fire.id));
 const o = await order(fire.id);
-note("order", { state: STATES[o.state], sizeBTC: Number(o.size) / 1e6, proceedsUSD: Number(o.proceeds) / 1e6 });
+note("order", { state: STATES[o.state], size: Number(o.size) / 1e6, proceedsUSD: Number(o.proceeds) / 1e6 });
 await new Promise((r) => setTimeout(r, 2500));
 note("owner's shielded dollars went up by", { usd: Number((await balance(d.cUSD)) - usdBefore) / 1e6 });
 const spy = {};
@@ -57,7 +55,8 @@ for (const [n, h] of [["trigger of the waiting order", (await order(wait.id)).tr
   try { await B.sdk.permits.grantPermit([app]); await B.sdk.decryption.decryptValues([{ encryptedValue: h, contractAddress: app }]); spy[n] = "READ"; } catch (e) { spy[n] = `refused: ${e.name}`; }
 note("stranger tries to read", spy);
 note("close the waiting order", { tx: (await send(A, app, APP, "close", [wait.id])).transactionHash });
-note("owner's shielded tBTC", { btc: Number(await balance(cBTC)) / 1e6 });
+await new Promise((r) => setTimeout(r, 1500));
+note("owner's shielded coins went down by", { coins: Number(coinBefore - (await balance(shielded))) / 1e6 });
 out.at = new Date().toISOString();
 fs.writeFileSync(FILE, JSON.stringify(out, (_, v) => typeof v === "bigint" ? String(v) : v, 2) + "\n");
 process.exit(0);

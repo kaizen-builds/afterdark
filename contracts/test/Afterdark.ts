@@ -16,7 +16,7 @@ void describe("Afterdark", async function () {
   const hex = (x: unknown) => (typeof x === "string" ? x : toHex(x as Uint8Array)) as Hex;
 
   async function kit(price = 47_000n) {
-    const btc = await viem.deployContract("TestBTC");
+    const btc = await viem.deployContract("TestCoin", ["Bitcoin (Mock)", "BTCMock"]);
     const usd = await viem.deployContract("MockUSD");
     const cBTC = await viem.deployContract("ShieldedToken", [btc.address, "Shielded BTC", "cBTC"]);
     const cUSD = await viem.deployContract("ShieldedToken", [usd.address, "Shielded USD", "cUSD"]);
@@ -35,10 +35,10 @@ void describe("Afterdark", async function () {
     await k.router.write.set([pool * P]);
   }
   async function shield(k: Kit, w: Wallet, units: bigint) {
-    await (await as("TestBTC", k.btc, w)).write.mint([w.account.address, units * 100n]);
-    await (await as("TestBTC", k.btc, w)).write.approve([k.cBTC.address, units * 100n]);
+    await (await as("TestCoin", k.btc, w)).write.mint([w.account.address, units * 10n ** 12n]);
+    await (await as("TestCoin", k.btc, w)).write.approve([k.cBTC.address, units * 10n ** 12n]);
     const c = await as("ShieldedToken", k.cBTC, w);
-    await c.write.wrap([w.account.address, units * 100n]);
+    await c.write.wrap([w.account.address, units * 10n ** 12n]);
     await c.write.setOperator([k.app.address, 281474976710655]);
   }
   async function seal(k: Kit, user: Address, amount: bigint, trigger: bigint, below: boolean) {
@@ -256,4 +256,25 @@ void describe("Afterdark", async function () {
     assert.equal(await balance(k, k.cBTC, carol), 0n);
     assert.deepEqual(await k.app.read.ordersOf([getAddress(bob.account.address)]), [b]);
   });
+
+  for (const coinFirst of [true, false])
+    void it(`test market: lines up the pool both ways and hands out shielded coins (coin ${coinFirst ? "first" : "second"})`, async () => {
+      const k = await kit(1_500n);
+      const pair = await viem.deployContract("MockPair", coinFirst ? [k.btc.address, k.usd.address] : [k.usd.address, k.btc.address]);
+      const market = await viem.deployContract("TestMarket", [pair.address, k.cBTC.address, k.usd.address, k.feed.address]);
+      await k.btc.write.mint([pair.address, 1000n * 10n ** 18n]);
+      await pair.write.sync();
+      const pool = async () => {
+        const [a, b] = await pair.read.getReserves();
+        const [c, u] = coinFirst ? [a, b] : [b, a];
+        return Number(u) * 1e12 / Number(c);
+      };
+      for (const price of [1_500n, 1_712n, 1_290n]) {
+        await setPrice(k, price);
+        await market.write.align();
+        assert.ok(Math.abs(await pool() - Number(price)) < 0.001);
+      }
+      await (await as("TestMarket", market, bob)).write.faucet([2n * 10n ** 18n]);
+      assert.equal(await balance(k, k.cBTC, bob), 2n * M);
+    });
 });

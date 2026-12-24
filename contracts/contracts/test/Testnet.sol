@@ -3,14 +3,13 @@ pragma solidity ^0.8.27;
 
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {Afterdark, IPriceFeed} from "../Afterdark.sol";
+import {ShieldedToken} from "../ShieldedToken.sol";
 
-/// @notice Play money for testnet. Anyone can mint it. It is not Bitcoin.
-contract TestBTC is ERC20("Test Bitcoin", "tBTC") {
-    uint256 public constant MAX_MINT = 1_000e8;
+/// @notice Play money for testnet. Anyone can mint it. It is not the real coin.
+contract TestCoin is ERC20 {
+    uint256 public constant MAX_MINT = 1_000_000e18;
 
-    function decimals() public pure override returns (uint8) {
-        return 8;
-    }
+    constructor(string memory name_, string memory symbol_) ERC20(name_, symbol_) {}
 
     function mint(address to, uint256 amount) external {
         require(amount <= MAX_MINT, "too much");
@@ -34,28 +33,46 @@ interface IPair {
 ///         their job: it adds freshly minted play money until the pool matches
 ///         the Chainlink price. Anyone can call it.
 contract TestMarket {
-    IPair public immutable pair;
-    IMintable public immutable btc; // 8 decimals
-    IMintable public immutable usd; // 6 decimals
-    IPriceFeed public immutable feed; // 8 decimals
-    bool private immutable _btcFirst;
+    uint256 public constant MAX_USD_MINT = 1_000_000e6;
 
-    constructor(IPair pair_, IMintable btc_, IMintable usd_, IPriceFeed feed_) {
+    IPair public immutable pair;
+    TestCoin public immutable coin; // 18 decimals
+    IMintable public immutable usd; // 6 decimals
+    ShieldedToken public immutable shielded;
+    IPriceFeed public immutable feed; // 8 decimals
+    bool private immutable _coinFirst;
+
+    constructor(IPair pair_, ShieldedToken shielded_, IMintable usd_, IPriceFeed feed_) {
         pair = pair_;
-        btc = btc_;
+        shielded = shielded_;
+        coin = TestCoin(shielded_.underlying());
         usd = usd_;
         feed = feed_;
-        _btcFirst = pair_.token0() == address(btc_);
+        _coinFirst = pair_.token0() == address(coin);
+        coin.approve(address(shielded_), type(uint256).max);
+    }
+
+    /// @notice Free shielded test coins in one transaction.
+    function faucet(uint256 amount) external {
+        coin.mint(address(this), amount);
+        shielded.wrap(msg.sender, amount);
     }
 
     function align() public {
         (, int256 p,,,) = feed.latestRoundData();
         uint256 price = uint256(p);
         (uint112 r0, uint112 r1,) = pair.getReserves();
-        (uint256 b, uint256 u) = _btcFirst ? (uint256(r0), uint256(r1)) : (uint256(r1), uint256(r0));
-        uint256 fair = (b * price) / 1e10; // 8 + 8 - 6 decimals
-        if (u < fair) _mint(usd, fair - u, 1_000_000e6);
-        else _mint(btc, (u * 1e10) / price - b, 1_000e8);
+        (uint256 c, uint256 u) = _coinFirst ? (uint256(r0), uint256(r1)) : (uint256(r1), uint256(r0));
+        uint256 fair = (c * price) / 1e20; // 18 + 8 - 6 decimals
+        if (u < fair) {
+            for (uint256 left = fair - u; left > 0;) {
+                uint256 x = left > MAX_USD_MINT ? MAX_USD_MINT : left;
+                usd.mint(address(pair), x);
+                left -= x;
+            }
+        } else {
+            coin.mint(address(pair), (u * 1e20) / price - c);
+        }
         pair.sync();
     }
 
@@ -68,13 +85,5 @@ contract TestMarket {
     function alignAndSell(Afterdark app, uint256 id) external {
         align();
         app.sell(id);
-    }
-
-    function _mint(IMintable token, uint256 left, uint256 most) private {
-        while (left > 0) {
-            uint256 x = left > most ? most : left;
-            token.mint(address(pair), x);
-            left -= x;
-        }
     }
 }

@@ -1,63 +1,183 @@
 {
   "chainId": 97,
-  "feed": "0x5741306c21795FdCBb9b265Ea0255F499DFe515C",
   "router": "0xD99D1c33F9fC3444f8101754aBC46c52416550D1",
   "usd": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
   "cUSD": "0xbD875FBC6048461f703691793049Da082CeF9e78",
-  "maxPriceAge": 7200,
-  "contracts": {
-    "tBTC": {
-      "name": "TestBTC",
-      "address": "0xd71cd691f5f074f87e3fa077958f2d85bfccb84a",
-      "tx": "0xa9e258875e9dec8cabb26508bb4d8e4f476eeece3867306c398359f27d057d15",
-      "block": 150245964,
-      "gas": 526747,
-      "args": []
+  "maxPriceAge": 10800,
+  "coins": {
+    "BTC": {
+      "name": "Bitcoin",
+      "feed": "0x5741306c21795FdCBb9b265Ea0255F499DFe515C",
+      "contracts": {
+        "coin": {
+          "name": "TestCoin",
+          "address": "0xb184e83450464e32a200b5cc7bbb0c53c64a8f3b",
+          "tx": "0x0f8a09b5d43a1e5f091597aad4c873595bbc5775d0dce66ccf67a4eb24c0ffe3",
+          "block": 150248502,
+          "args": [
+            "Bitcoin (Mock)",
+            "BTCMock"
+          ]
+        },
+        "shielded": {
+          "name": "ShieldedToken",
+          "address": "0x0292fa0a1ed79399a3f23b3373899372d0ca99b1",
+          "tx": "0x655cffa04626de4d568c1e3fac4b4a2a9febbbaf9963c25d73b9ca1723796704",
+          "block": 150248507,
+          "args": [
+            "0xb184e83450464e32a200b5cc7bbb0c53c64a8f3b",
+            "Confidential Bitcoin (Mock)",
+            "cBTCMock"
+          ]
+        },
+        "afterdark": {
+          "name": "Afterdark",
+          "address": "0xb8435e568dc7d6048f7f795b23bd90b16eaf9b6f",
+          "tx": "0x4cb1f1d765da2bc5e036667bfac6d507e571eb33fa7023b7cdfdace7b94584c6",
+          "block": 150248512,
+          "args": [
+            "0x0292fa0a1ed79399a3f23b3373899372d0ca99b1",
+            "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "0x5741306c21795FdCBb9b265Ea0255F499DFe515C",
+            "0xD99D1c33F9fC3444f8101754aBC46c52416550D1",
+            "10800"
+          ]
+        },
+        "market": {
+          "name": "TestMarket",
+          "address": "0xe35bd44777e8616d3692292d9645494a0d93bbaf",
+          "tx": "0xbffcbcf73a7cc6f8202083a55028f55e748928675f66b0ee57178f118a26e31b",
+          "block": 150248524,
+          "args": [
+            "0xeD4CeC07a03ee5D897d241c80DEfEED2b2A8e953",
+            "0x0292fa0a1ed79399a3f23b3373899372d0ca99b1",
+            "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+            "0x5741306c21795FdCBb9b265Ea0255F499DFe515C"
+          ]
+        }
+      },
+      "txs": {
+        "createPair": "0x09bf9c3cc5057f081e3dcfe5ab2ec5452b41a53db2f5d61229df57d620900a23",
+        "firstLiquidity": "0x9e415fa341750fb16ba26fe079aeb260b1e9ac190f1ecb0cd083a9d8fbee5b2f",
+        "align": "0x8ae5fc0231a62a0a5f6b1ed205d3f0b001ad1d678a6b1c66b18f9f1b3448ca6c"
+      },
+      "pair": "0xeD4CeC07a03ee5D897d241c80DEfEED2b2A8e953"
     },
-    "cBTC": {
-      "name": "ShieldedToken",
-      "address": "0x6985afb7641b8ddb269208423556305812fce3bb",
-      "tx": "0x67a540bf160b5fe20624c54091a88475a0f9418e76c8ed46a7afcd1f113d3215",
-      "block": 150245967,
-      "gas": 2477226,
-      "args": [
-        "0xd71cd691f5f074f87e3fa077958f2d85bfccb84a",
-        "Shielded Test Bitcoin",
-        "ctBTC"
-      ]
+    "BNB": {
+      "name": "BNB",
+      "feed": "0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526",
+      "contracts": {
+        "coin": {
+          "name": "TestCoin",
+          "address": "0xb76fb3e254b11c5354b111cd9d5c9f74e6883c27",
+          "tx": "0x15ff92a94ce6c5680334406715b3d5065e9f2884739db37d5bb50c3f4ac0814e",
+          "block": 150248546,
+          "args": [
+            "BNB (Mock)",
+            "BNBMock"
+          ]
+        },
+        "shielded": {
+          "name": "ShieldedToken",
+          "address": "0x71fdc87efde73c54459c2463131eca9fd0ee6f90",
+          "tx": "0x9af3a1ab639f1122fbbf44aee4a205c8cca767b2d14ff71fe18329b5d58c6958",
+          "block": 150248552,
+          "args": [
+            "0xb76fb3e254b11c5354b111cd9d5c9f74e6883c27",
+            "Confidential BNB (Mock)",
+            "cBNBMock"
+          ]
+        },
+        "afterdark": {
+          "name": "Afterdark",
+          "address": "0x44daad848449abbf977ee372001180e4ac4cc120",
+          "tx": "0x437878785f3bc4da14752eca5a2e2f14267453e425d721e3ad780fcb138dc804",
+          "block": 150248557,
+          "args": [
+            "0x71fdc87efde73c54459c2463131eca9fd0ee6f90",
+            "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526",
+            "0xD99D1c33F9fC3444f8101754aBC46c52416550D1",
+            "10800"
+          ]
+        },
+        "market": {
+          "name": "TestMarket",
+          "address": "0xda8606b5928683a3c5af9bbc1920cb017dff46e2",
+          "tx": "0x425e3915be79adfb3cde32fac13f6dfcb5009fecc530dcab0d4932709d9cca1d",
+          "block": 150248569,
+          "args": [
+            "0xE2fE9E4236B43a7C11bD5EaA566335cF4c05F540",
+            "0x71fdc87efde73c54459c2463131eca9fd0ee6f90",
+            "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+            "0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526"
+          ]
+        }
+      },
+      "txs": {
+        "createPair": "0xf9c2dfe5f4cee021fe44f9307610548ea1dc8a9a27d6b634ddbfccaa5b975724",
+        "firstLiquidity": "0x564e86797e41c90b76e0c86e5b8eb9d38f33da5f88cb0a604f2bb474bed555a7",
+        "align": "0x60be23d7ea1b62134950f01959837c86fac38b3085be2f1bf79a7342e8e09815"
+      },
+      "pair": "0xE2fE9E4236B43a7C11bD5EaA566335cF4c05F540"
     },
-    "afterdark": {
-      "name": "Afterdark",
-      "address": "0x94cb01458879915e4c77934c89574419ed2026f8",
-      "tx": "0x36c1c51d8a7970133a89ce0474da1ec594198f043c019ee2c62bfc8dd05eb4b4",
-      "block": 150245971,
-      "gas": 2540268,
-      "args": [
-        "0x6985afb7641b8ddb269208423556305812fce3bb",
-        "0xbD875FBC6048461f703691793049Da082CeF9e78",
-        "0x5741306c21795FdCBb9b265Ea0255F499DFe515C",
-        "0xD99D1c33F9fC3444f8101754aBC46c52416550D1",
-        "7200"
-      ]
-    },
-    "testMarket": {
-      "name": "TestMarket",
-      "address": "0xf1c4bcea01a24e9db34785d293d175c13349fcb1",
-      "tx": "0x29d866ed272693b49924965511079cb737e2c441de2f9911cd23f86560d8af81",
-      "block": 150246025,
-      "gas": 508897,
-      "args": [
-        "0x830FC5092ec07F59607C96871aDc2b50Cb9A0a41",
-        "0xd71cd691f5f074f87e3fa077958f2d85bfccb84a",
-        "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
-        "0x5741306c21795FdCBb9b265Ea0255F499DFe515C"
-      ]
+    "ETH": {
+      "name": "Ether",
+      "feed": "0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7",
+      "contracts": {
+        "coin": {
+          "name": "TestCoin",
+          "address": "0x76b77bf02e7ac08b14d6cdbea5abf69696e4fc83",
+          "tx": "0x32fe1690f90b4edf169ea657428ab0986481c9fa43c46a9b847fa6c21b638742",
+          "block": 150248591,
+          "args": [
+            "Ether (Mock)",
+            "ETHMock"
+          ]
+        },
+        "shielded": {
+          "name": "ShieldedToken",
+          "address": "0x7250b60eaf8582e36caf0168a538d93bcf946c3f",
+          "tx": "0x2accaf92c8687a7ea49e22a8f2c4075209700c049ac63c5738281c094aa78ab5",
+          "block": 150248597,
+          "args": [
+            "0x76b77bf02e7ac08b14d6cdbea5abf69696e4fc83",
+            "Confidential Ether (Mock)",
+            "cETHMock"
+          ]
+        },
+        "afterdark": {
+          "name": "Afterdark",
+          "address": "0x2dd9c1dfc887f4faf947fb1d2c24ee45ca8f64ef",
+          "tx": "0xfaa3c28a663c78ef0fce33764198f84da3b94dacc85dd6235f92df2867621ae8",
+          "block": 150248602,
+          "args": [
+            "0x7250b60eaf8582e36caf0168a538d93bcf946c3f",
+            "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7",
+            "0xD99D1c33F9fC3444f8101754aBC46c52416550D1",
+            "10800"
+          ]
+        },
+        "market": {
+          "name": "TestMarket",
+          "address": "0x6cd0997e68cfe011b87b46f99a08eb7201d95907",
+          "tx": "0x976b5d9b9634415f9073e7d83ce4963283526cdde4dae6c29ef18c952a24e20e",
+          "block": 150248614,
+          "args": [
+            "0x0F31f21898943ffAAc8D067d0E75837B57D77C87",
+            "0x7250b60eaf8582e36caf0168a538d93bcf946c3f",
+            "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+            "0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7"
+          ]
+        }
+      },
+      "txs": {
+        "createPair": "0xb2911a3f3177555975186834c1967b5a3c7c2f409458eed27d92bb5669971d5a",
+        "firstLiquidity": "0x0bdce77947c6920033fcc4a9bf0b065c63a0271d529998f9d08d8bf3469ed079",
+        "align": "0xff3cc565aee577f9a2b75bc3df27f34ca10b24a00de8310116867f4ef770ee97"
+      },
+      "pair": "0x0F31f21898943ffAAc8D067d0E75837B57D77C87"
     }
-  },
-  "txs": {
-    "createPair": "0xfabf9d4fd55183458224c5fbdd41bf1fb17499e23c8237d7a12a92111de01233",
-    "firstLiquidity": "0x78a8a1392faea9cf61c544f34c548c84cf4c7c41840d53c336cd4ad91f2fced0",
-    "align": "0x2d1c444fc6918d2069fb76e52be2d09a5d6f9ddbdc5f45cbc32575a5f6bd3ccd"
-  },
-  "pair": "0x830FC5092ec07F59607C96871aDc2b50Cb9A0a41"
+  }
 }

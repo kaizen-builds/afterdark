@@ -1,0 +1,72 @@
+{
+  "chainId": 97,
+  "coin": "BNB",
+  "app": "0x44daad848449abbf977ee372001180e4ac4cc120",
+  "owner": "0x625908eAF1df8873346D0E81cdB77dD41f58CC1B",
+  "stranger": "0xF0e2EBE14b7e8F8b74C6f5A982D647BA6fD072Ae",
+  "steps": {
+    "price": {
+      "usd": 453.63897794
+    },
+    "faucet": {
+      "tx": "0x93a1cb9b5a92b936ce2b5c95ea2428c5cdca06cec94da93d317ee2a0e0c89fa6",
+      "amount": "3 BNB, already shielded"
+    },
+    "allow": {
+      "tx": "0x2564a3f10637270c44fe444a83a506e15e03c7912c0f65d27b4560efb8b829fc"
+    },
+    "place, stop 10% under the price": {
+      "tx": "0x1583671102ec2504a64d75d4aa7c71e1467343696f472df0e6b9a1672ac4b827",
+      "id": 0,
+      "gas": 939113
+    },
+    "place, stop above the price": {
+      "tx": "0xe03c2ec06f581cd66653d132528957797d5173456b616860c558c320239eb978",
+      "id": 1,
+      "gas": 900956
+    },
+    "round, should wait": {
+      "checkTx": "0xbe34ea2614238fe12c002d4a35a9eda14c88a64845d241587273d25d9d415bbb",
+      "resolveTx": "0xf89a25775d4c16f5c3fb5046f0b5a2e1b8e6796b0cbba2917304fa12a4ee4217",
+      "answer": "0",
+      "seconds": 8.9,
+      "checkGas": 559210,
+      "resolveGas": 389860,
+      "events": [
+        "NotYet"
+      ]
+    },
+    "round, should sell": {
+      "checkTx": "0x42eae1eb3fac186cac42628de270b27b431b916f728d2dd83e4c5c0e40dbb690",
+      "resolveTx": "0x9b2b9943474f73f8055b525d79157e2fe0c7d56ade2968398b77d2dcbd890961",
+      "answer": "500000",
+      "seconds": 9.2,
+      "checkGas": 559222,
+      "resolveGas": 870793,
+      "events": [
+        "Fired",
+        "Sold"
+      ],
+      "sold": 226.31462
+    },
+    "order": {
+      "state": "Sold",
+      "size": 0.5,
+      "proceedsUSD": 226.31462
+    },
+    "owner's shielded dollars went up by": {
+      "usd": 226.31462
+    },
+    "stranger tries to read": {
+      "trigger of the waiting order": "refused: NotEntitledError",
+      "trigger of the sold order": "refused: NotEntitledError"
+    },
+    "close the waiting order": {
+      "tx": "0x01def32e5f9a68a6f2a53a6b16e1703dcd842cf85ddf039b91b3a9f6c572a8ac"
+    },
+    "owner's shielded coins went down by": {
+      "coins": 0.5
+    }
+  },
+  "at": "2026-12-24T00:36:57.738Z"
+}

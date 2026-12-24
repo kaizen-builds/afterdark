@@ -43,9 +43,29 @@ contract MockRouter {
     {
         out = new uint256[](2);
         out[0] = amountIn;
-        out[1] = (amountIn * price) / 1e10;
+        out[1] = (amountIn * price) / 1e20;
         require(out[1] >= min, "INSUFFICIENT_OUTPUT_AMOUNT");
         ERC20(path[0]).transferFrom(msg.sender, address(this), amountIn);
         MockUSD(path[1]).mint(to, out[1]);
+    }
+}
+
+contract MockPair {
+    address public token0;
+    address public token1;
+    uint112 private _r0;
+    uint112 private _r1;
+
+    constructor(address a, address b) {
+        (token0, token1) = (a, b);
+    }
+
+    function sync() external {
+        _r0 = uint112(ERC20(token0).balanceOf(address(this)));
+        _r1 = uint112(ERC20(token1).balanceOf(address(this)));
+    }
+
+    function getReserves() external view returns (uint112, uint112, uint32) {
+        return (_r0, _r1, 0);
     }
 }

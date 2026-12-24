@@ -12,11 +12,16 @@ import { createConfig } from "@zama-fhe/sdk/viem";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const RPC = process.env.RPC_BSC_TESTNET ?? "https://bsc-testnet.bnbchain.org";
-export const FEED = "0x5741306c21795FdCBb9b265Ea0255F499DFe515C"; // Chainlink BTC/USD, BSC testnet
+export const COINS = {
+  // Chainlink price feeds on BSC testnet
+  BTC: { name: "Bitcoin", feed: "0x5741306c21795FdCBb9b265Ea0255F499DFe515C" },
+  BNB: { name: "BNB", feed: "0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526" },
+  ETH: { name: "Ether", feed: "0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7" },
+};
 export const ROUTER = "0xD99D1c33F9fC3444f8101754aBC46c52416550D1"; // PancakeSwap v2, BSC testnet
 export const USD = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC"; // Zama's USDCMock
 export const CUSD = "0xbD875FBC6048461f703691793049Da082CeF9e78"; // Zama's cUSDCMock
-export const MAX_PRICE_AGE = 7200n;
+export const MAX_PRICE_AGE = 10800n;
 export const STATES = ["None", "Waiting", "Checking", "Unsold", "Sold", "Closed"];
 export const art = (file, name) => JSON.parse(fs.readFileSync(path.join(ROOT, `contracts/artifacts/contracts/${file}.sol/${name}.json`), "utf8"));
 export const FEED_ABI = parseAbi(["function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)"]);
@@ -51,7 +56,7 @@ export async function decryptAs(w, contract, handle) {
   }, 6, 3000);
 }
 export const events = (abi, r, eventName) => parseEventLogs({ abi, logs: r.logs, eventName }).map((l) => l.args);
-export const feedNow = async () => {
-  const r = await read(FEED, FEED_ABI, "latestRoundData");
+export const feedNow = async (feed) => {
+  const r = await read(feed, FEED_ABI, "latestRoundData");
   return { roundId: r[0], price: r[1], at: Number(r[3]) };
 };
