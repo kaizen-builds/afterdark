@@ -29,7 +29,7 @@ export function App() {
         </nav>
         {connected && me
           ? <button type="button" className="btn soft sm" title="Disconnect" onClick={() => disconnect()}>{short(me)}</button>
-          : <ConnectButton className="btn sun sm" label="Connect" />}
+          : <ConnectButton className="btn main sm" label="Connect" />}
       </header>
       <main>
         {tab === "new" && <Ticket prices={prices} />}
