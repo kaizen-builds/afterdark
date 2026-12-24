@@ -18,7 +18,7 @@ private dollar balance.
 > an order. Nobody can see either number or the amount. We hold no key either: it is split between 13 operators in
 > Zama's network, and you trust them not to join up.
 
-**[Site](https://afterdark-trade.vercel.app/)** · **[Open the app](https://afterdark-trade.vercel.app/app/)** · [Check it yourself](#check-it-yourself) · [Limits](#limits)
+**[Site](https://afterdark-trade.vercel.app/)** · **[Open the app](https://afterdark-trade.vercel.app/app/)** · [Check it yourself](#check-it-yourself) · [Limits](#limits) · [Path to mainnet](#path-to-mainnet)
 
 ![The Afterdark app: the market, the ticket and what everyone else sees](docs/app.png)
 
@@ -169,7 +169,8 @@ left the others waiting.
 [`checker.yml`](.github/workflows/checker.yml) runs it on GitHub. Each run looks every half minute for 25 minutes.
 In one run it [sold an order for 1 test ETH](https://testnet.bscscan.com/tx/0x1eb8de7fc309aa9cc28321b99949307c9a9115d93df987ad748b36b82ff98023) 16 seconds after the order was
 placed. The stop-loss of that order was set above the market on purpose. GitHub can start a scheduled run late, so there
-can be gaps. As of 24 Dec 2026 we have only seen it run there when started by hand.
+can be gaps. GitHub first started it on schedule on 24 Dec 2026. Zama's test network was not answering then, so that run
+sold nothing. The sale above came from a run we started by hand.
 
 ## Contracts
 
@@ -190,12 +191,34 @@ All 15 contracts are verified on [Sourcify](https://sourcify.dev). The full list
 - A sale can come late, and at a different price than the one you set. It is refused if it would pay less than 97% of
   the newest price the contract has. The owner can retry, or cancel and get the coins back.
 - A new price normally comes about once a minute, but the contract accepts one up to 3 hours old. That is loose on purpose, because the testnet backup can be slow.
+- At the sale, the amount becomes public. A bot could then trade around the sale and make the price worse. The contract
+  refuses a sale below 97% of the market price, so the loss is limited, but not zero.
 - The test BTC, BNB, ETH and the PancakeSwap pools are ours. The USDC and cUSDC are Zama's test versions. None of it is
   worth anything. A helper contract moves the pool to Chainlink's price before a sale.
 - The test pools are small, so the app takes at most 0.6 BTC, 50 BNB or 15 ETH per order. The contract has no such
   limit: a bigger order would be refused at the sale, and its owner could cancel it.
 - Zama's network holds the decryption key in pieces, with 13 operators. The contract accepts an answer signed by 7 of
   them. If enough of them worked together they could read an order. You trust them, not us.
+
+## Path to mainnet
+
+Nothing here is ready for real money yet. This is what has to change, in order:
+
+| Part | Today, on testnet | On mainnet |
+| --- | --- | --- |
+| Coins | Test BTC, BNB and ETH that we made | BTCB, WBNB and ETH on BNB Chain, shielded the same way |
+| Price | Our bridge brings Chainlink's signed prices over | Chainlink's own mainnet feeds, read directly. No bridge, and a much shorter limit than 3 hours |
+| Sale | Our own small pools, moved to the market price by a helper contract | Real PancakeSwap pools and no helper. The contract sells through one direct pair today, so it needs a way to pick a pool with enough money in it |
+| Bots at the sale | The 97% floor | A tighter floor, and a private route for the sale, so bots see it too late |
+| Checks | One checker of ours, and anyone who presses "Check price" | Several independent checkers, paid a small fee for each check |
+| Safety | 60 tests, no audit | An outside audit of the contracts before any real money |
+
+The coin, the dollar, the price feed, the exchange and the price age limit are set when the contract is deployed. The
+part that hides an order stays the same. The contract has no owner and cannot be upgraded, so mainnet is a new
+deployment, not a switch.
+
+Zama [plans its BNB Chain mainnet for 2027](https://www.zama.org/post/zama-developer-program-mainnet-season-6-build-confidential-finance-on-bnb-chain).
+Afterdark cannot go live before that.
 
 ## Run it yourself
 
