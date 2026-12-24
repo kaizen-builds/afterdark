@@ -1,0 +1,63 @@
+{
+  "chainId": 97,
+  "feed": "0x5741306c21795FdCBb9b265Ea0255F499DFe515C",
+  "router": "0xD99D1c33F9fC3444f8101754aBC46c52416550D1",
+  "usd": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+  "cUSD": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "maxPriceAge": 7200,
+  "contracts": {
+    "tBTC": {
+      "name": "TestBTC",
+      "address": "0xd71cd691f5f074f87e3fa077958f2d85bfccb84a",
+      "tx": "0xa9e258875e9dec8cabb26508bb4d8e4f476eeece3867306c398359f27d057d15",
+      "block": 150245964,
+      "gas": 526747,
+      "args": []
+    },
+    "cBTC": {
+      "name": "ShieldedToken",
+      "address": "0x6985afb7641b8ddb269208423556305812fce3bb",
+      "tx": "0x67a540bf160b5fe20624c54091a88475a0f9418e76c8ed46a7afcd1f113d3215",
+      "block": 150245967,
+      "gas": 2477226,
+      "args": [
+        "0xd71cd691f5f074f87e3fa077958f2d85bfccb84a",
+        "Shielded Test Bitcoin",
+        "ctBTC"
+      ]
+    },
+    "afterdark": {
+      "name": "Afterdark",
+      "address": "0x94cb01458879915e4c77934c89574419ed2026f8",
+      "tx": "0x36c1c51d8a7970133a89ce0474da1ec594198f043c019ee2c62bfc8dd05eb4b4",
+      "block": 150245971,
+      "gas": 2540268,
+      "args": [
+        "0x6985afb7641b8ddb269208423556305812fce3bb",
+        "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        "0x5741306c21795FdCBb9b265Ea0255F499DFe515C",
+        "0xD99D1c33F9fC3444f8101754aBC46c52416550D1",
+        "7200"
+      ]
+    },
+    "testMarket": {
+      "name": "TestMarket",
+      "address": "0xf1c4bcea01a24e9db34785d293d175c13349fcb1",
+      "tx": "0x29d866ed272693b49924965511079cb737e2c441de2f9911cd23f86560d8af81",
+      "block": 150246025,
+      "gas": 508897,
+      "args": [
+        "0x830FC5092ec07F59607C96871aDc2b50Cb9A0a41",
+        "0xd71cd691f5f074f87e3fa077958f2d85bfccb84a",
+        "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+        "0x5741306c21795FdCBb9b265Ea0255F499DFe515C"
+      ]
+    }
+  },
+  "txs": {
+    "createPair": "0xfabf9d4fd55183458224c5fbdd41bf1fb17499e23c8237d7a12a92111de01233",
+    "firstLiquidity": "0x78a8a1392faea9cf61c544f34c548c84cf4c7c41840d53c336cd4ad91f2fced0",
+    "align": "0x2d1c444fc6918d2069fb76e52be2d09a5d6f9ddbdc5f45cbc32575a5f6bd3ccd"
+  },
+  "pair": "0x830FC5092ec07F59607C96871aDc2b50Cb9A0a41"
+}

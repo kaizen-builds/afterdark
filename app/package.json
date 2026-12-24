@@ -1,0 +1,35 @@
+{
+  "dependencies": {
+    "@tanstack/react-query": "5.108.2",
+    "@walletconnect/ethereum-provider": "2.26.2",
+    "@zama-fhe/react-sdk": "3.9.2",
+    "@zama-fhe/sdk": "3.9.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "viem": "2.58.4",
+    "wagmi": "3.7.1"
+  },
+  "description": "Lattice: one private vault on Venus, with amounts encrypted by Zama FHE (BNB Chain testnet)",
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "^5.9.3",
+    "vite": "8.4.4"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "license": "MIT",
+  "name": "afterdark-app",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite",
+    "preview": "vite preview",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

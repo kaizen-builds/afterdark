@@ -1,0 +1,10 @@
+node_modules
+artifacts
+cache
+dist
+site-dist
+*.key
+.env*
+!.env.example
+.vercel
+state*.json
