@@ -64,9 +64,9 @@ const READABLE: Address[] = [...SYMBOLS.flatMap((s) => [COINS[s].afterdark, COIN
 /** Decrypt values this wallet may read. One free signature covers every screen. */
 export function useRead() {
   const sdk = useZamaSDK();
-  return useCallback(async (items: { handle: Hex; at: Address }[]) => {
+  return useCallback(async (items: { handle: Hex; at: Address }[], say?: (s: string) => void) => {
     const real = items.filter((i) => BigInt(i.handle) !== 0n);
-    if (real.length) await sdk.permits.grantPermit(READABLE);
+    if (real.length) { await sdk.permits.grantPermit(READABLE); say?.("Zama is opening your private numbers. This takes a few seconds, or a few minutes when its test network is busy"); }
     const out = real.length
       ? await retry(() => sdk.decryption.decryptValues(real.map((i) => ({ encryptedValue: i.handle, contractAddress: i.at }))), 5, 2000)
       : {};

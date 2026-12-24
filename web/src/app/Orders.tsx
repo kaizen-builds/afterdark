@@ -97,8 +97,7 @@ export function Book({ prices, view, setView }: { prices: Prices; view: View; se
   const reveal = () => a.run("Sign to read your own orders. This is free", async (say) => {
     const list = own.data ?? [];
     const purse = await client.readContract({ address: CUSD, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [me!] });
-    say("Reading");
-    const got = await read([...list.flatMap((o) => [o.amount, o.low, o.high].map((handle) => ({ handle, at: COINS[o.coin].afterdark }))), { handle: purse, at: CUSD }]);
+    const got = await read([...list.flatMap((o) => [o.amount, o.low, o.high].map((handle) => ({ handle, at: COINS[o.coin].afterdark }))), { handle: purse, at: CUSD }], say);
     setSecrets(Object.fromEntries(list.map((o, i) => [key(o), { amount: got[i * 3] as bigint, low: got[i * 3 + 1] as bigint, high: got[i * 3 + 2] as bigint }])));
     setCash({ handle: purse, value: got.at(-1) as bigint });
     return null;
@@ -110,7 +109,7 @@ export function Book({ prices, view, setView }: { prices: Prices; view: View; se
     const token = sdk.createWrappedToken(CUSD);
     if (!half) {
       say("Sign to read your own balance. This is free");
-      if ((await read([{ handle: money!, at: CUSD }]))[0] === 0n) return "Your private balance is empty. There is nothing to withdraw.";
+      if ((await read([{ handle: money!, at: CUSD }], say))[0] === 0n) return "Your private balance is empty. There is nothing to withdraw.";
     }
     let out = !!half; // the money has left the private balance
     const steps = { onUnwrapSubmitted: () => { out = true; say("Zama is reading how much you take out"); }, onFinalizing: () => say("Step 2 of 2: receive your test USDC. Confirm in your wallet") };

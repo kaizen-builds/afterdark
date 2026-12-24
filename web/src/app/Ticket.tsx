@@ -78,7 +78,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
       const handle = wallet.data!.handle;
       if (have === null) {
         say("Sign to read your own private balance. This is free");
-        have = (await read([{ handle, at: coin.shielded }]))[0] as bigint;
+        have = (await read([{ handle, at: coin.shielded }], say))[0] as bigint;
         setHeld({ handle, value: have });
       }
       if (have < s.value) {
