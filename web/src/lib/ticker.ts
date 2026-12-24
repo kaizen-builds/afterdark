@@ -28,7 +28,7 @@ export const readKlines = (rows: unknown[][]): Candle[] =>
   rows.map((r) => ({ at: Number(r[0]) / 1000, open: Number(r[1]), high: Number(r[2]), low: Number(r[3]), close: Number(r[4]) }));
 export async function readCandles(sym: LiveSym, span: Span): Promise<Candle[]> {
   const { interval, n } = SPANS[span];
-  const r = await fetch(`${API}/klines?symbol=${sym}USDT&interval=${interval}&limit=${n}`, { signal: AbortSignal.timeout(8000) });
+  const r = await fetch(`${API}/klines?symbol=${sym}USDT&interval=${interval}&limit=${n}`, { signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw new Error(`Binance answered ${r.status}`);
   const out = readKlines(await r.json());
   if (out.length < 2) throw new Error("No candles came back");

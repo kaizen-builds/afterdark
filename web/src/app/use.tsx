@@ -6,7 +6,7 @@ import { useConnection, useSwitchChain, useWriteContract } from "wagmi";
 import type { Address, Hex } from "viem";
 import { ago, CHAIN, client, COINS, CUSD, EXPLORER, readCount, readHistory, readOrder, readPrice, APP_ABI, SYMBOLS, TOKEN_ABI, usd, type Coin, type Order, type Price, type Sym } from "../lib/chain";
 import { candles, edge, lastDay } from "../lib/chart";
-import { readCandles, watchTicks, type Span, type Ticks } from "../lib/ticker";
+import { readCandles, SPANS, watchTicks, type Span, type Ticks } from "../lib/ticker";
 import { explain } from "../lib/errors";
 import { keep } from "../lib/purse";
 import { openWallets } from "./Wallets";
@@ -32,14 +32,19 @@ export function useTicks() {
 }
 
 /** Candles from Binance. If it does not answer, the day can still be drawn from Chainlink's readings. */
-export const useCandles = (sym: Sym, span: Span) =>
-  useQuery({
-    queryKey: ["candles", sym, span], staleTime: 20_000, refetchInterval: span === "1H" ? 20_000 : 60_000,
-    queryFn: () => readCandles(sym, span).catch(async (e) => {
-      if (span !== "1D") throw e;
-      return candles(lastDay(await readHistory(COINS[sym]), edge()), 48);
-    }),
-  });
+const candlesOf = (sym: Sym, span: Span) => ({
+  queryKey: ["candles", sym, span], staleTime: 20_000, gcTime: Infinity, retry: 1,
+  queryFn: () => readCandles(sym, span).catch(async (e) => {
+    if (span !== "1D") throw e;
+    return candles(lastDay(await readHistory(COINS[sym]), edge()), 48);
+  }),
+});
+export const useCandles = (sym: Sym, span: Span) => useQuery({ ...candlesOf(sym, span), refetchInterval: span === "1H" ? 20_000 : 60_000 });
+/** Once the day is drawn, the other ranges of this coin load quietly, so a tap on one shows it at once. */
+export function useOtherRanges(sym: Sym, ready: boolean) {
+  const q = useQueryClient();
+  useEffect(() => { if (ready) for (const span of Object.keys(SPANS) as Span[]) void q.prefetchQuery(candlesOf(sym, span)); }, [q, sym, ready]);
+}
 
 export function useMe() {
   const { address, chainId, isConnected } = useConnection();

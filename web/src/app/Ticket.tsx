@@ -8,11 +8,11 @@ import { follow, quote, signed } from "../lib/chart";
 import type { Span } from "../lib/ticker";
 import { away, MOST, SIZE, START, takeDraft, tidy } from "../lib/draft";
 import { keep, kept } from "../lib/purse";
-import { Ago, carry, ConnectButton, retry, Status, SwitchButton, Tick, Tx, useAction, useCandles, useMe, useRead, ZamaBusy, useRefresh, useSend, useTicks } from "./use";
+import { Ago, carry, ConnectButton, retry, Status, SwitchButton, Tick, Tx, useAction, useCandles, useMe, useOtherRanges, useRead, ZamaBusy, useRefresh, useSend, useTicks } from "./use";
 import { Chart } from "./Chart";
 
 /** Free test coins per tap, in whole coins. */
-type Form = { size?: string; low?: string; high?: string };
+type Form = { size?: string; low?: string; high?: string; lowBy?: number | undefined; highBy?: number | undefined }; // By: the preset that set it
 const FREE: Record<Sym, bigint> = { BTC: 1n, BNB: 50n, ETH: 10n };
 const MONTH = 30 * 86_400;
 const DRAFT = takeDraft();
@@ -22,7 +22,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const [sym, setSym] = useState<Sym>(DRAFT?.sym ?? "BTC");
   // Each coin keeps its own numbers, so looking at another coin never loses them.
   const [forms, setForms] = useState<Partial<Record<Sym, Form>>>(() => Object.fromEntries(Object.entries(DRAFT?.at ?? {}).map(([s, v]) => [s, { low: pretty(v.low), high: pretty(v.high) }])));
-  const { size = SIZE[sym], low = "", high = "" } = forms[sym] ?? {};
+  const { size = SIZE[sym], low = "", high = "", lowBy, highBy } = forms[sym] ?? {};
   const [last, setLast] = useState<"low" | "high">("low"); // the price changed last: a problem between the two shows there
   const [typing, setTyping] = useState(0);
   const [done, setDone] = useState<string | null>(null);
@@ -33,14 +33,19 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const [span, setSpan] = useState<Span>("1D");
   const days = { BTC: useCandles("BTC", "1D").data, BNB: useCandles("BNB", "1D").data, ETH: useCandles("ETH", "1D").data };
   const past = useCandles(sym, span), bars = past.data ? follow(past.data, market) : [];
+  useOtherRanges(sym, !!days[sym]);
   const quoted = (x: Sym) => ticks?.[x] ?? (days[x] ? quote(follow(days[x], prices?.[x].usd)) : null), today = quoted(sym);
   const at = (pct: number, s = sym) => (prices ? pretty(String(away(s, prices[s].usd, pct))) : "");
-  const edit = (patch: Form) => { setForms((f) => ({ ...f, [sym]: { ...f[sym], ...patch } })); if ("low" in patch) setLast("low"); if ("high" in patch) setLast("high"); setDone(null); };
+  const edit = (patch: Form) => {
+    // A new number is no longer the preset's. The same number with or without its commas still is.
+    if (patch.low !== undefined && bare(patch.low) !== bare(low)) patch = { lowBy: undefined, ...patch };
+    if (patch.high !== undefined && bare(patch.high) !== bare(high)) patch = { highBy: undefined, ...patch };
+    setForms((f) => ({ ...f, [sym]: { ...f[sym], ...patch } })); if ("low" in patch) setLast("low"); if ("high" in patch) setLast("high"); setDone(null); };
   useEffect(() => {
-    if (prices) setForms((f) => Object.fromEntries(SYMBOLS.map((s) => [s, { low: at(START.low, s), high: at(START.high, s), ...f[s] }])));
+    if (prices) setForms((f) => Object.fromEntries(SYMBOLS.map((s) => [s, { low: at(START.low, s), high: at(START.high, s), ...(f[s]?.low === undefined ? { lowBy: START.low } : {}), ...(f[s]?.high === undefined ? { highBy: START.high } : {}), ...f[s] }])));
   }, [!!prices]); // eslint-disable-line
   const pick = (s: Sym) => { setSym(s); setTyping(0); setDone(null); };
-  // The chart waits for a pause in the typing, or it would jump at every digit.
+  // The chart follows a typed price at once when it is near the market. A half-typed one waits for a pause, or the chart would jump at every digit.
   useEffect(() => { if (!typing) return; const t = setTimeout(() => setTyping(0), 500); return () => clearTimeout(t); }, [typing]);
 
   const wallet = useQuery({
@@ -150,7 +155,8 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const stale = !!now && Date.now() / 1000 - now.at > MAX_PRICE_AGE;
   const lowUsd = low.trim() && lo.ok ? Number(lo.value) / 1e8 : null, highUsd = high.trim() && hi.ok ? Number(hi.value) / 1e8 : null;
   const lines = useRef({ low: lowUsd, high: highUsd });
-  if (!typing) lines.current = { low: lowUsd, high: highUsd };
+  const near = (usd: number | null) => usd !== null && !!market && Math.abs(usd / market - 1) < 0.3;
+  lines.current = { low: !typing || near(lowUsd) ? lowUsd : lines.current.low, high: !typing || near(highUsd) ? highUsd : lines.current.high };
   const worth = (price: number | null | undefined) => (price && s.ok ? usd((Number(s.value) / 1e6) * price, 0) : "–");
   const mine = [["Stop-loss", !lo.ok ? "Needs fixing" : lowUsd === null ? "Not set" : usd(lowUsd)], ["Take-profit", !hi.ok ? "Needs fixing" : highUsd === null ? "Not set" : usd(highUsd)], ["Amount", s.ok ? `${units(s.value)} test ${sym}` : "Needs fixing"]] as const;
 
@@ -182,8 +188,8 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
           <span>{!connected ? `You get ${FREE[sym]} test ${sym} for free` : known === null ? "Balance is private" : known !== undefined ? `You hold ${units(known)} test ${sym}` : ""}</span>
           {connected && !wrong && wallet.data && known !== 0n && <button type="button" className="link" disabled={!!a.busy} onClick={() => void more()}>Get {String(FREE[sym])} more</button>}
         </p>
-        <Level id="low" title="Stop-loss" hint="Sell if it falls to" value={low} bad={wrongLow} warn={early === "stop" && !crossed ? soon("above") : null} set={(low) => edit({ low })} type={() => setTyping((n) => n + 1)} pcts={[-3, -5, -10]} at={at} now={now?.usd} off={!!a.busy} />
-        <Level id="high" title="Take-profit" hint="Sell if it rises to" value={high} bad={wrongHigh} warn={early === "profit" && !crossed ? soon("below") : null} set={(high) => edit({ high })} type={() => setTyping((n) => n + 1)} pcts={[4, 8, 12]} at={at} now={now?.usd} off={!!a.busy} />
+        <Level id="low" title="Stop-loss" hint="Sell if it falls to" value={low} by={lowBy} bad={wrongLow} warn={early === "stop" && !crossed ? soon("above") : null} set={(low, lowBy) => edit(lowBy ? { low, lowBy } : { low })} type={() => setTyping((n) => n + 1)} pcts={[-3, -5, -10]} at={at} now={now?.usd} off={!!a.busy} />
+        <Level id="high" title="Take-profit" hint="Sell if it rises to" value={high} by={highBy} bad={wrongHigh} warn={early === "profit" && !crossed ? soon("below") : null} set={(high, highBy) => edit(highBy ? { high, highBy } : { high })} type={() => setTyping((n) => n + 1)} pcts={[4, 8, 12]} at={at} now={now?.usd} off={!!a.busy} />
         <dl className="sums">
           <div><dt>At your stop-loss, about</dt><dd className="num">{worth(lowUsd)}</dd></div>
           <div><dt>At your take-profit, about</dt><dd className="num">{worth(highUsd)}</dd></div>
@@ -208,14 +214,14 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   );
 }
 
-function Level({ id, title, hint, value, bad, warn, set, type, pcts, at, now, off }: { id: "low" | "high"; title: string; hint: string; value: string; bad: string | null; warn: string | null; set: (v: string) => void; type: () => void; pcts: number[]; at: (pct: number) => string; now: number | undefined; off: boolean }) {
+function Level({ id, title, hint, value, by, bad, warn, set, type, pcts, at, now, off }: { id: "low" | "high"; title: string; hint: string; value: string; by: number | undefined; bad: string | null; warn: string | null; set: (v: string, by?: number) => void; type: () => void; pcts: number[]; at: (pct: number) => string; now: number | undefined; off: boolean }) {
   const p = parsePrice(value), pct = p.ok && now ? (Number(p.value) / 1e8 / now - 1) * 100 : null;
   return (
     <div className={`level ${id}`}>
       <label htmlFor={id}>{title} <small>{hint}</small></label>
       <div className="box"><span>$</span><input id={id} inputMode="decimal" autoComplete="off" placeholder="Not set" value={value} aria-invalid={!!bad} aria-describedby={`${id}-note`} disabled={off} onChange={(e) => { type(); set(e.target.value); }} onFocus={(e) => { const el = e.target; if (bare(value) !== value) flushSync(() => set(bare(value))); el.select(); }} onBlur={() => pretty(value) !== value && set(pretty(value))} />{pct !== null && <em>{pct > 999 ? "over +999%" : signed(pct, 1)}</em>}</div>
       <p className={`field ${bad ? "bad" : ""}`} id={`${id}-note`} role="status">{bad ?? warn}</p>
-      <div className="chips">{pcts.map((x) => <button key={x} type="button" disabled={off || !now} onClick={() => set(at(x))}>{x > 0 ? "+" : ""}{x}%</button>)}<button type="button" disabled={off || !value} aria-label={`No ${title.toLowerCase()}`} onClick={() => set("")}>None</button></div>
+      <div className="chips">{pcts.map((x) => <button key={x} type="button" aria-pressed={!!value && by === x} disabled={off || !now} onClick={() => set(at(x), x)}>{x > 0 ? "+" : ""}{x}%</button>)}<button type="button" aria-pressed={!!now && !value.trim()} disabled={off || !now} aria-label={`No ${title.toLowerCase()}`} onClick={() => set("")}>None</button></div>
     </div>
   );
 }

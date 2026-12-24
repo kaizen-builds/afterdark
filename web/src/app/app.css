@@ -86,6 +86,7 @@ code { white-space: nowrap; font-size: 14px; color: var(--mute); }
 .chips button:last-child { font-family: var(--font); }
 .chips button:hover { background: var(--pane); }
 .chips button:disabled { color: #767676; }
+.chips button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .hold { display: flex; justify-content: space-between; align-items: center; min-height: 32px; margin-top: 4px; color: var(--mute); font-size: 14px; }
 .sums { margin-top: 16px; padding: 16px 0; border-block: 1px solid var(--rule); display: grid; gap: 4px; font-size: 14px; }
 .sums div { display: flex; justify-content: space-between; gap: 8px; }
