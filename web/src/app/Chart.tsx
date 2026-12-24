@@ -14,7 +14,7 @@ export function Chart({ sym, bars, span, setSpan, failed, again, low, high, lock
   useEffect(() => plot.current?.set({ bars, key: sym + span, ...(span === "1H" ? { least: 0.004, reach: 0.012 } : {}), dates: span === "1W" || span === "1M", low, high, locked, boxes: true }));
   return (
     <div className="chart">
-      <div className="spans" role="group" aria-label="Time on the chart">{(Object.keys(SPANS) as Span[]).map((s) => <button key={s} type="button" aria-pressed={s === span} aria-label={`Last ${SPANS[s].name}`} onClick={() => setSpan(s)}>{s}</button>)}</div>
+      <div className="spans" role="group" aria-label="Time on the chart">{(Object.keys(SPANS) as Span[]).map((s) => <button key={s} type="button" aria-pressed={s === span} aria-label={`Last ${SPANS[s].name}`} onClick={() => setSpan(s)}>{s}</button>)}<span>Chart: Binance</span></div>
       <div ref={box} className="plot" role="group" aria-label={`${sym} price over the last ${SPANS[span].name}, with your stop-loss and take-profit`} />
       {bars.length < 2 && <p className="cover" role="status">{failed ? <>Could not load the past prices. <button type="button" className="link" onClick={again}>Try again</button></> : "Loading prices…"}</p>}
     </div>

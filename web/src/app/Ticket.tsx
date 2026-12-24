@@ -136,7 +136,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         <dl>
           <div><dt>24 h high</dt><dd className="num">{today ? usd(today.high) : "…"}</dd></div>
           <div><dt>24 h low</dt><dd className="num">{today ? usd(today.low) : "…"}</dd></div>
-          <div><dt>Chainlink price</dt><dd>{now ? <><span className="num">{usd(now.usd, 2)}</span> <small><Ago at={now.at} /></small></> : "…"}{stale && ", checks paused"}</dd></div>
+          <div><dt>Sells on Chainlink</dt><dd>{now ? <><span className="num">{usd(now.usd, 2)}</span> <small><Ago at={now.at} /></small></> : "…"}{stale && ", checks paused"}</dd></div>
         </dl>
       </section>
       <Chart sym={sym} bars={bars} span={span} setSpan={setSpan} failed={past.isError} again={() => void past.refetch()} {...lines.current} locked={!!a.busy}

@@ -79,6 +79,9 @@ cd web && npm ci && npm run verify
 | Is the Zama SDK really used? | Encryption, private reading and the signed answer all go through it. [Where the Zama SDK is used](#where-the-zama-sdk-is-used) |
 | Does it work on BNB Chain? | Three coins, nine orders, six sales on PancakeSwap testnet. [Proof](#proof) |
 | Can the price be faked? | Change one digit and it is refused. [`SignedPrice.sol`](contracts/contracts/SignedPrice.sol) and [its tests](contracts/test/SignedPrice.ts), which use real Chainlink prices |
+| Which price decides a sale? | Only Chainlink's signed price. The chart shows Binance's, only to look at. [The price](#the-price) |
+| What if the checker goes offline? | Anyone can do its job from the app or a script. It has no special rights, and `check` and `resolve` are open to everyone. Until someone checks, nothing sells and the owner can cancel. [The checker](#the-checker) |
+| Does it sell at exactly the price you set? | No. Your price decides when, not how much. A sale under 97% of the market is refused, and the owner can retry or cancel. [Limits](#limits) |
 | What leaks? | [What is private and what is not](#what-is-private-and-what-is-not) and [Limits](#limits) |
 
 ## How it works
