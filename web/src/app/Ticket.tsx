@@ -114,7 +114,7 @@ export function Ticket({ prices }: { prices: Record<Sym, Price> | undefined }) {
         {early && <p className="warn">{kind === "stop" ? "That is above the price right now" : "That is below the price right now"}, so it will sell at the next check.</p>}
         {problem && connected && <p className="bad">{problem}</p>}
         {!connected ? <ConnectButton label="Connect wallet to hide it" /> : wrong ? <SwitchButton /> : (
-          <button type="button" className="btn lamp go" disabled={!!a.busy || !!problem || !wallet.data || !now} onClick={() => { if (done) { setDone(null); a.clear(); } else void hide(); }}>{a.busy ? "Working…" : done ? "Hide another" : kind === "stop" ? "Hide my stop" : "Hide my take-profit"}</button>
+          <button type="button" className="btn main go" disabled={!!a.busy || !!problem || !wallet.data || !now} onClick={() => { if (done) { setDone(null); a.clear(); } else void hide(); }}>{a.busy ? "Working…" : done ? "Hide another" : kind === "stop" ? "Hide my stop" : "Hide my take-profit"}</button>
         )}
         {connected && !wrong && !a.busy && !done && steps.length > 1 && <ol className="steps">{steps.map((x) => <li key={String(x)}>{x}</li>)}</ol>}
         <Status a={a} />

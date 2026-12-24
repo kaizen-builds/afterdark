@@ -5,7 +5,7 @@ interface Building { x: number; w: number; top: number; cols: number; rows: numb
 export interface Room { b: number; c: number; r: number; lit: boolean; x: number; y: number }
 
 const CELL_W = 19, CELL_H = 25, WIN_W = 9, WIN_H = 14;
-const LAMPS = ["#ffc46b", "#ffb651", "#ffd796", "#ffcc7f", "#ffe6bb"];
+const LAMPS = ["#ffd208", "#ffd208", "#ffdd3d", "#ffe567", "#ffc800"];
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -22,17 +22,15 @@ type RGB = [number, number, number];
 const mix = (a: RGB, b: RGB, t: number) => `rgb(${a.map((v, i) => Math.round(lerp(v, b[i]!, t))).join(",")})`;
 const ease = (t: number) => 1 - (1 - t) ** 3;
 
-// Sky stops from the top down: at dusk, then after dark.
-const DUSK: RGB[] = [[34, 24, 72], [96, 46, 98], [203, 86, 84], [246, 158, 92]];
-const DARK: RGB[] = [[8, 7, 22], [24, 16, 52], [84, 36, 82], [178, 78, 82]];
+// A pale lavender sky. The lights come on one by one.
+const SKY = ["#e4defd", "#ece8ff", "#f3f1ff"];
 
 export class City {
   private ctx: CanvasRenderingContext2D;
   private W = 0; private H = 0;
   private near: Building[] = [];
   private far: { x: number; w: number; top: number }[] = [];
-  private stars: [number, number, number][] = [];
-  private night = 0; // 0 dusk, 1 after dark
+  private night = 0; // 0: every light off, 1: all of them on
   private raf = 0;
   private started = 0;
   hover: Room | null = null;
@@ -71,7 +69,6 @@ export class City {
       this.far.push({ x, w, top: H * (phone ? 0.7 : lerp(0.76, 0.3, Math.min(1, Math.max(0, x / W)))) - r() * H * 0.12 });
       x += w - 4;
     }
-    this.stars = Array.from({ length: phone ? 60 : 150 }, () => [r() * W, r() * H * 0.6, r()]);
     // Yours: a dark window in plain view, about two thirds across.
     const goal = W * (phone ? 0.55 : 0.68);
     const b = this.near.findIndex((n) => n.x <= goal && goal < n.x + n.w + 20);
@@ -141,30 +138,20 @@ export class City {
   private draw(now = 0) {
     const { ctx, W, H, night } = this;
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    [0, 0.36, 0.68, 0.95].forEach((p, i) => sky.addColorStop(p, mix(DUSK[i]!, DARK[i]!, night)));
+    SKY.forEach((c, i) => sky.addColorStop([0, 0.45, 0.9][i]!, c));
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
-    for (const [x, y, s] of this.stars) {
-      const a = Math.max(0, night - 0.35) * (0.25 + 0.5 * s) * (0.75 + 0.25 * Math.sin(now / 900 + s * 40));
-      if (a <= 0.02) continue;
-      ctx.fillStyle = `rgba(243,234,217,${a.toFixed(3)})`;
-      ctx.fillRect(x, y, s > 0.9 ? 2 : 1.2, s > 0.9 ? 2 : 1.2);
-    }
-
-    ctx.fillStyle = mix([120, 58, 96], [44, 25, 66], night);
+    ctx.fillStyle = "#cdc6fa";
     for (const f of this.far) ctx.fillRect(f.x, f.top, f.w, H - f.top);
 
     this.near.forEach((n, b) => {
-      ctx.fillStyle = mix([52 + n.tone * 14, 30 + n.tone * 8, 74 + n.tone * 14], [15 + n.tone * 8, 12 + n.tone * 6, 32 + n.tone * 14], night);
+      ctx.fillStyle = mix([20, 68, 240], [66, 112, 255], n.tone);
       ctx.fillRect(n.x, n.top, n.w, H - n.top);
       if (n.roof > 0.62) {
         ctx.fillRect(n.x + n.w * 0.55, n.top - 16, n.w * 0.28, 16);
       } else if (n.roof < 0.2) {
         ctx.fillRect(n.x + n.w / 2 - 1, n.top - 38, 2, 38);
-        const blink = night > 0.6 && Math.sin(now / 700 + n.seed) > 0.4;
-        ctx.fillStyle = blink ? "#ff6b57" : "#5c2a45";
-        ctx.fillRect(n.x + n.w / 2 - 2, n.top - 41, 4, 4);
       }
       for (let r = 0; r < n.rows; r++)
         for (let c = 0; c < n.cols; c++) {
@@ -173,25 +160,19 @@ export class City {
           const on = h < 0.4 && night > h * 2.1;
           if (on) {
             ctx.fillStyle = LAMPS[Math.floor(h * 1000) % LAMPS.length]!;
-            ctx.globalAlpha = 0.72 + 0.28 * hash(n.seed, r, c);
+            ctx.globalAlpha = 1;
           } else {
-            ctx.fillStyle = night > 0.5 ? "#231b43" : "#4b3066";
-            ctx.globalAlpha = 0.85;
+            ctx.fillStyle = "#0f36bd";
+            ctx.globalAlpha = 0.8;
           }
           ctx.fillRect(x, y, WIN_W, WIN_H);
           ctx.globalAlpha = 1;
           if (this.hover && this.hover.b === b && this.hover.c === c && this.hover.r === r) {
-            if (on) { ctx.shadowColor = "#ffb651"; ctx.shadowBlur = 22; ctx.fillStyle = "#fff1d2"; ctx.fillRect(x, y, WIN_W, WIN_H); ctx.shadowBlur = 0; }
-            ctx.strokeStyle = on ? "#fff6e4" : "#b7a8e6";
-            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
             ctx.strokeRect(x - 3, y - 3, WIN_W + 6, WIN_H + 6);
           }
         }
     });
-    const ground = ctx.createLinearGradient(0, H - 90, 0, H);
-    ground.addColorStop(0, "rgba(13,11,26,0)");
-    ground.addColorStop(1, "rgba(13,11,26,1)");
-    ctx.fillStyle = ground;
-    ctx.fillRect(0, H - 90, W, 90);
   }
 }

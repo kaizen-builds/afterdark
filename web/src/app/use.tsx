@@ -98,7 +98,7 @@ export function Status({ a }: { a: ReturnType<typeof useAction> }) {
 }
 export const Tx = ({ hash, children }: { hash: string; children: ReactNode }) => <a href={`${EXPLORER}/tx/${hash}`} target="_blank" rel="noreferrer">{children}</a>;
 
-export function ConnectButton({ className = "btn lamp", label = "Connect wallet" }: { className?: string; label?: string }) {
+export function ConnectButton({ className = "btn main", label = "Connect wallet" }: { className?: string; label?: string }) {
   const { connect, isPending, error } = useConnect();
   const has = typeof window !== "undefined" && "ethereum" in window;
   const here = typeof window === "undefined" ? "" : window.location.host + window.location.pathname;
@@ -117,6 +117,6 @@ export function ConnectButton({ className = "btn lamp", label = "Connect wallet"
 }
 export function SwitchButton() {
   const { switchChain, isPending, error } = useSwitchChain();
-  return <span className="connect"><button type="button" className="btn lamp" disabled={isPending} onClick={() => switchChain({ chainId: CHAIN.id })}>Switch to BNB Chain testnet</button>{error && <span className="nowallet bad" role="alert">{explain(error)}</span>}</span>;
+  return <span className="connect"><button type="button" className="btn main" disabled={isPending} onClick={() => switchChain({ chainId: CHAIN.id })}>Switch to BNB Chain testnet</button>{error && <span className="nowallet bad" role="alert">{explain(error)}</span>}</span>;
 }
 export type { Coin };

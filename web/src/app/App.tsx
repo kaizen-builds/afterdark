@@ -23,13 +23,13 @@ export function App() {
   return (
     <>
       <header className="bar">
-        <a className="logo" href="/" aria-label="Afterdark home"><span className="pane" aria-hidden="true"><i /><i /><i /><i /></span><span className="word">Afterdark</span></a>
+        <a className="logo" href="/"><img src="/logo.svg" alt="Afterdark" width="161" height="25" /></a>
         <nav aria-label="Main">
           {TABS.map(([t, label]) => <a key={t} href={`#/${t}`} aria-current={tab === t ? "page" : undefined}>{label}{t === "orders" && live > 0 && <small>{live}</small>}</a>)}
         </nav>
         {connected && me
-          ? <button type="button" className="btn ghost sm" title="Disconnect" onClick={() => disconnect()}>{short(me)}</button>
-          : <ConnectButton className="btn lamp sm" label="Connect" />}
+          ? <button type="button" className="btn soft sm" title="Disconnect" onClick={() => disconnect()}>{short(me)}</button>
+          : <ConnectButton className="btn sun sm" label="Connect" />}
       </header>
       <main>
         {tab === "hide" && <Ticket prices={prices} />}

@@ -61,9 +61,9 @@ function Card({ o, now, mine, secret }: { o: Order; now: Price | undefined; mine
         {empty && <p className="bad">This order locked nothing, because the wallet held less than the size asked for. Take it back and place it again.</p>}
         {live && connected && !wrong && (
           <div className="acts">
-            {o.state !== "Unsold" && <button type="button" className="btn lamp sm" disabled={!!a.busy || same || (stale && o.state === "Waiting")} onClick={() => void a.run("Starting", (say) => check(o, say))}>{o.state === "Checking" ? "Finish the check" : "Check the price now"}</button>}
-            {o.state === "Unsold" && <button type="button" className="btn lamp sm" disabled={!!a.busy} onClick={() => void act("Trying the sale again", coin.market, MARKET_ABI, "alignAndSell", [coin.afterdark, BigInt(o.id)], "Done. The state above is up to date.")}>Try the sale again</button>}
-            {mine && o.state !== "Checking" && <button type="button" className="btn ghost sm" disabled={!!a.busy} onClick={() => void act("Taking your coins back", coin.afterdark, APP_ABI, "close", [BigInt(o.id)], "Your coins are back in your hidden balance.")}>Take my coins back</button>}
+            {o.state !== "Unsold" && <button type="button" className="btn main sm" disabled={!!a.busy || same || (stale && o.state === "Waiting")} onClick={() => void a.run("Starting", (say) => check(o, say))}>{o.state === "Checking" ? "Finish the check" : "Check the price now"}</button>}
+            {o.state === "Unsold" && <button type="button" className="btn main sm" disabled={!!a.busy} onClick={() => void act("Trying the sale again", coin.market, MARKET_ABI, "alignAndSell", [coin.afterdark, BigInt(o.id)], "Done. The state above is up to date.")}>Try the sale again</button>}
+            {mine && o.state !== "Checking" && <button type="button" className="btn soft sm" disabled={!!a.busy} onClick={() => void act("Taking your coins back", coin.afterdark, APP_ABI, "close", [BigInt(o.id)], "Your coins are back in your hidden balance.")}>Take my coins back</button>}
           </div>
         )}
         {live && same && <p className="hint">Checked at {usd(o.price)}. The next check opens when Chainlink posts a new price. The last one was {ago(now.at)}.</p>}
@@ -97,7 +97,7 @@ export function Mine({ prices }: { prices: Prices }) {
         <div><h1>My orders</h1><p>Encrypted on the chain. Only this wallet can read them.</p></div>
         {connected && !wrong && !!orders.data?.length && <div className="purse">
           <span>Hidden dollars</span><b data-testid="cash">{shown && cash && (!money || cash.handle === money) ? usd(Number(cash!.value) / 1e6, 2) : "••••••"}</b>
-          <button type="button" className="btn ghost sm" disabled={!!a.busy} onClick={() => (shown ? setSecrets(null) : void reveal())}>{shown ? "Hide again" : "Show me mine"}</button>
+          <button type="button" className="btn soft sm" disabled={!!a.busy} onClick={() => (shown ? setSecrets(null) : void reveal())}>{shown ? "Hide again" : "Show me mine"}</button>
         </div>}
       </div>
       <Status a={a} />
@@ -105,7 +105,7 @@ export function Mine({ prices }: { prices: Prices }) {
         : wrong ? <div className="none"><SwitchButton /></div>
         : orders.isError ? <p className="none bad">The network did not answer. Trying again.</p>
         : !orders.data ? <p className="none">Reading the chain…</p>
-        : orders.data.length === 0 ? <div className="none"><p>No orders yet. Every window is dark because nobody is home.</p><a className="btn lamp" href="#/hide">Hide a stop</a></div>
+        : orders.data.length === 0 ? <div className="none"><p>No orders yet. Every window is dark because nobody is home.</p><a className="btn main" href="#/hide">Hide a stop</a></div>
         : <ul className="cards">{orders.data.map((o) => <Card key={key(o)} o={o} now={prices?.[o.coin]} mine secret={secrets?.[key(o)]} />)}</ul>}
     </section>
   );
