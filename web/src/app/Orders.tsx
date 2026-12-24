@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { UnshieldAlreadyFinalizedError } from "@zama-fhe/sdk";
@@ -47,7 +47,7 @@ function useCheck() {
   };
 }
 
-function Row({ o, now, mine, secret, stay }: { stay: () => void; o: Order; now: Price | undefined; mine: boolean; secret?: Secret | undefined }) {
+function Row({ o, now, mine, own, secret, stay }: { stay: () => void; o: Order; now: Price | undefined; mine: boolean; own: boolean; secret?: Secret | undefined }) {
   const a = useAction(), check = useCheck(), send = useSend(), refresh = useRefresh();
   const { me, connected, wrong } = useMe();
   const coin = COINS[o.coin], same = !!now && o.state === "Waiting" && Number(o.roundId) >= now.at;
@@ -66,7 +66,7 @@ function Row({ o, now, mine, secret, stay }: { stay: () => void; o: Order; now: 
   const code = (h: string) => <code>{short(h, 6, 4)}</code>;
   return (
     <li className={`row ${o.state === "Closed" ? "past" : ""}`} data-testid={key(o)}>
-      <div className="id"><b>{o.coin}</b> <span>#{o.id}</span><small className={mine ? "" : "num"}>{mine ? "You" : short(o.owner)}</small></div>
+      <div className="id"><b>{o.coin}</b> <span>#{o.id}</span>{!own && <small className={mine ? "" : "num"}>{mine ? "You" : short(o.owner)}</small>}</div>
       <div data-h="Stop-loss">{secret ? <span className="num">{price(secret.low)}</span> : code(o.low)}</div>
       <div data-h="Take-profit">{secret ? <span className="num">{price(secret.high)}</span> : code(o.high)}</div>
       <div data-h="Amount">{secret ? <span className="num">{units(secret.amount)} test {o.coin}</span> : o.size > 0n ? <span className="num">{units(o.size)} test {o.coin}</span> : code(o.amount)}</div>
@@ -79,7 +79,6 @@ function Row({ o, now, mine, secret, stay }: { stay: () => void; o: Order; now: 
           {o.state === "Unsold" && <button type="button" className="btn sm" disabled={!!a.busy} onClick={() => void act("Trying the sale again", coin.market, MARKET_ABI, "alignAndSell", [coin.afterdark, BigInt(o.id)], "Done. The state above is up to date.")}>Try the sale again</button>}
           {mine && o.state !== "Checking" && <button type="button" className="btn sm" disabled={!!a.busy} aria-label="Cancel order" onClick={() => void cancel()}>Cancel</button>}
         </>}
-        {open && <small className="fee">{connected && !wrong ? "A check costs a little test BNB" : "Checking needs a wallet and a little test BNB for the fee"}</small>}
       </div>
       <div className="note">
         {empty && <p className="bad">This order locked nothing, because the wallet held less than the amount asked for. Cancel it and place it again.</p>}
@@ -93,11 +92,13 @@ function Row({ o, now, mine, secret, stay }: { stay: () => void; o: Order; now: 
 }
 
 export type View = "mine" | "all";
+const SHORT = 6; // orders shown before "Show all"
+const heads = <div className="row heads" aria-hidden="true"><span>Order</span><span>Stop-loss</span><span>Take-profit</span><span>Amount</span><span>Status</span><span /></div>;
 /** The table under the chart: your own orders, or everyone's exactly as the public sees them. */
 export function Book({ prices, view, setView }: { prices: Prices; view: View; setView: (v: View) => void }) {
   const { me, connected, wrong } = useMe();
   const own = useMyOrders(wrong ? undefined : me), all = useStreet();
-  const read = useRead(), a = useAction();
+  const read = useRead(), a = useAction(), [whole, setWhole] = useState(false);
   const [secrets, setSecrets] = useState<Record<string, Secret> | null>(null);
   const [cash, setCash] = useState<{ handle: string; value: bigint } | null>(null);
   const money = useQuery({ queryKey: ["cash", me], enabled: !!me && !wrong, refetchInterval: 15_000, queryFn: () => client.readContract({ address: CUSD, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [me!] }) }).data;
@@ -131,6 +132,10 @@ export function Book({ prices, view, setView }: { prices: Prices; view: View; se
   // A balance that was never paid into has no code at all. One that is known to be empty needs no button.
   const paid = !!money && BigInt(money) !== 0n && !(cash?.handle === money && cash.value === 0n);
   const shown = secrets !== null, mine = view === "mine", orders = mine ? own : all;
+  // A row once shown stays, so an order that ends and moves down the list keeps its message.
+  const seen = useRef(new Set<string>());
+  const list = (orders.data ?? []).filter((o, i) => whole || i < SHORT || seen.current.has(key(o)));
+  useEffect(() => { for (const o of list) seen.current.add(key(o)); });
   return (
     <section className="book" id="book" aria-label="Orders">
       <div className="tabs">
@@ -141,16 +146,17 @@ export function Book({ prices, view, setView }: { prices: Prices; view: View; se
           {(half || paid) && <button type="button" className="btn sm" disabled={!!a.busy} onClick={() => void withdraw()}>{half ? "Finish withdrawal" : "Withdraw"}</button>}
         </div>}
       </div>
-      <p className="hint">{mine ? "Only your wallet can read these numbers. Cancel gives your test coins back until the order sells. A sale pays you in cUSDC, a private dollar balance. Withdraw turns it into plain test USDC in your wallet, and that amount is public." : "This is exactly what the public sees. Anyone can press \"Check price\". It asks the contract to compare the newest Chainlink price once, and tells you only if the order sells or keeps waiting."}</p>
+      <p className="hint">{mine ? "Cancel gives your test coins back until an order sells. Checking a price costs a little test BNB." : "This is what everyone sees. Anyone can check an order's price, for a little test BNB."}{mine && paid && " Withdraw turns cUSDC into plain test USDC, and that amount is public."}</p>
       {mine && <Status a={a} />}
       {mine && !connected ? <p className="none">Connect your wallet to see your orders.</p>
         : mine && wrong ? <div className="none"><SwitchButton /></div>
         : orders.isError ? <p className="none bad">The network did not answer. Trying again.</p>
-        : !orders.data ? <p className="none">Reading the chain…</p>
+        : !orders.data ? <><p className="sr" role="status">Loading orders</p>{heads}<ul aria-hidden="true">{Array.from({ length: SHORT }, (_, i) => <li key={i} className="row skel"><div className="id" /><div /><div /><div /><div className="state" /><div className="acts" /></li>)}</ul></>
         : orders.data.length === 0 ? <p className="none">You have no orders yet. Set your prices above and place one.</p>
         : <>
-          <div className="row heads" aria-hidden="true"><span>Order</span><span>Stop-loss</span><span>Take-profit</span><span>Amount</span><span>Status</span><span /></div>
-          <ul>{orders.data.map((o) => <Row key={key(o)} o={o} now={prices?.[o.coin]} stay={() => setView("all")} mine={!!me && me.toLowerCase() === o.owner.toLowerCase()} secret={mine ? secrets?.[key(o)] : undefined} />)}</ul>
+          {heads}
+          <ul>{list.map((o) => <Row key={key(o)} o={o} now={prices?.[o.coin]} own={mine} stay={() => setView("all")} mine={!!me && me.toLowerCase() === o.owner.toLowerCase()} secret={mine ? secrets?.[key(o)] : undefined} />)}</ul>
+          {list.length < orders.data.length && <button type="button" className="btn sm more" onClick={() => setWhole(true)}>Show all {orders.data.length}</button>}
         </>}
     </section>
   );

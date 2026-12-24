@@ -64,7 +64,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const early = lo.ok && hi.ok && now ? reached(lo.value, hi.value, now8) : null;
   const free = FREE[sym] * 1_000_000n;
   // Each problem is shown under the box that caused it.
-  const none = !low.trim() && !high.trim(), crossed = lo.ok && hi.ok && lo.value >= hi.value;
+  const none = !!prices && !low.trim() && !high.trim(), crossed = lo.ok && hi.ok && lo.value >= hi.value;
   const wrongSize = !s.ok ? s.error
     : s.value > MOST[sym] ? `The most for one order is ${units(MOST[sym])} test ${sym}. Our test pool is small, and a bigger sale would be refused.`
     : typeof known === "bigint" && s.value > known + free ? `You hold ${units(known)} test ${sym} and can get ${FREE[sym]} more for free. Use ${units(known + free)} or less.` : null;
@@ -128,7 +128,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
       setDone(r.transactionHash);
       await carry(me, coin, handle, (have ?? floor) - s.value, have !== null);
       await refresh();
-      return <>Order placed. Its prices and amount are encrypted. There is nothing more to press: it sells when a check finds the price at one of them. <a href="#/orders">See or cancel it under My orders</a>, or <Tx hash={r.transactionHash}>see it on BscScan</Tx>.</>;
+      return <>Order placed. Your prices and amount are encrypted. <a href="#/orders">See or cancel it</a>, or <Tx hash={r.transactionHash}>view it on BscScan</Tx>.</>;
     });
     setPlan([]);
     void refresh(); // after an error too, so the list of steps shows what is left
@@ -174,19 +174,17 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         onMove={(side, v) => { setTyping(0); edit({ [side]: pretty(String(tidy(sym, v))) }); }} />
       <section className="ticket" aria-label="New order">
         <h2>Hide your sell price</h2>
-        <p className="lead">If {sym} falls to your stop-loss, or rises to your take-profit, Afterdark sells your test {sym}. You receive cUSDC, a private dollar balance.</p>
-        <p className="hint">Test BTC, BNB and ETH are made by us and worth nothing. The market prices are real.</p>
+        <p className="lead">If {sym} falls to your stop-loss or rises to your take-profit, your test {sym} is sold for cUSDC, a private dollar balance.</p>
         <label htmlFor="size">Amount to sell</label>
         <div className="box"><input id="size" inputMode="decimal" autoComplete="off" value={size} aria-invalid={!!wrongSize} aria-describedby="size-note" disabled={!!a.busy} onChange={(e) => edit({ size: e.target.value })} onBlur={() => { if (s.ok && bare(size) !== size) edit({ size: bare(size) }); }} /><span>test {sym}</span></div>
         <p className="bad field" id="size-note" role="status">{wrongSize}</p>
         <p className="hold">
-          <span>{!connected ? `You get ${FREE[sym]} test ${sym} for free. We check your balance after you connect` : known === null ? "Balance is private" : known !== undefined ? `You hold ${units(known)} test ${sym}` : ""}</span>
+          <span>{!connected ? `You get ${FREE[sym]} test ${sym} for free` : known === null ? "Balance is private" : known !== undefined ? `You hold ${units(known)} test ${sym}` : ""}</span>
           {connected && !wrong && wallet.data && known !== 0n && <button type="button" className="link" disabled={!!a.busy} onClick={() => void more()}>Get {String(FREE[sym])} more</button>}
         </p>
         <Level id="low" title="Stop-loss" hint="Sell if it falls to" value={low} bad={wrongLow} warn={early === "stop" && !crossed ? soon("above") : null} set={(low) => edit({ low })} type={() => setTyping((n) => n + 1)} pcts={[-3, -5, -10]} at={at} now={now?.usd} off={!!a.busy} />
         <Level id="high" title="Take-profit" hint="Sell if it rises to" value={high} bad={wrongHigh} warn={early === "profit" && !crossed ? soon("below") : null} set={(high) => edit({ high })} type={() => setTyping((n) => n + 1)} pcts={[4, 8, 12]} at={at} now={now?.usd} off={!!a.busy} />
         <dl className="sums">
-          <div><dt>Test value at market price</dt><dd className="num">{worth(market)}</dd></div>
           <div><dt>At your stop-loss, about</dt><dd className="num">{worth(lowUsd)}</dd></div>
           <div><dt>At your take-profit, about</dt><dd className="num">{worth(highUsd)}</dd></div>
         </dl>
@@ -197,21 +195,13 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         {connected && !wrong && !a.busy && !done && steps.length > 1 && <ol className="steps">{steps.map((x) => <li key={String(x)}>{x}</li>)}</ol>}
         {a.busy && plan.length > 0 && <ol className="steps live">{plan.map((x) => <li key={x.key} className={x.done ? "done" : ""}>{x.label}{x.done && <span className="sr"> (done)</span>}</li>)}</ol>}
         <Status a={a} />
-        {!connected && <ol className="steps">
-          <li>Connect a wallet. You never deposit real money.</li>
-          <li>Get a little test BNB for fees if you have none, from the <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">BNB testnet faucet</a>.</li>
-          <li>Get free test {sym} here, and place your order. The prices are encrypted first.</li>
-          <li>Wait. When a check finds the price at one of your prices, the order sells.</li>
-          <li>You receive cUSDC. Withdraw it as plain test USDC if you want.</li>
-        </ol>}
-        <p className="hint"><b>There is no sell button later.</b> The sale happens at a check. Our checker can start late or stop, so anyone can also press "Check price" on a waiting order.</p>
-        <p className="hint"><b>You can leave.</b> Until it sells, <a href="#/orders">My orders</a> has a Cancel button that gives your test coins back. After a sale, Withdraw is there too. It turns cUSDC into plain test USDC in your wallet.</p>
+        {!connected && <p className="hint">You need a little test BNB for fees. <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">Get some free</a></p>}
+        <p className="hint">You can close this page after placing. The order sells at the first check that finds your price. Our checker can run late, so anyone can press "Check price" too.</p>
         <table className="eyes">
           <thead><tr><td /><th scope="col">You see</th><th scope="col">Everyone else</th></tr></thead>
           <tbody>{mine.map(([label, v]) => <tr key={label}><th scope="row">{label}</th><td className="num">{v}</td><td>Encrypted</td></tr>)}<tr><th scope="row">Wallet, coin, time</th><td>Public</td><td>Public</td></tr></tbody>
         </table>
-        <p className="hint">After a sale, the amount and the dollars are public too, and people can guess which price was reached.</p>
-        <p className="hint">The chart and the moving price are from Binance. Orders sell on Chainlink's signed price, normally new about once a minute. The contract refuses a price older than 3 hours.</p>
+        <p className="hint">After a sale, the amount and the dollars are public too.</p>
       </section>
       {children}
     </div>

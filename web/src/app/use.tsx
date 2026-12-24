@@ -78,7 +78,7 @@ export function useRead() {
   const sdk = useZamaSDK();
   return useCallback(async (items: { handle: Hex; at: Address }[], say?: (s: string) => void, patience = 240_000) => {
     const real = items.filter((i) => BigInt(i.handle) !== 0n);
-    if (real.length) { await sdk.permits.grantPermit(READABLE); say?.("Zama is opening your private numbers. This takes a few seconds, or a few minutes when its test network is busy"); }
+    if (real.length) { await sdk.permits.grantPermit(READABLE); say?.("Zama is opening your private numbers. This takes seconds, or minutes when it is busy"); }
     const out = real.length
       ? await Promise.race([
           retry(() => sdk.decryption.decryptValues(real.map((i) => ({ encryptedValue: i.handle, contractAddress: i.at }))), 5, 2000),

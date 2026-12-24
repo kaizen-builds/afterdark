@@ -1,7 +1,7 @@
 import "./site.css";
 import { startHero } from "./hero";
 import { away, SIZE, START } from "../lib/draft";
-import { COINS, EXPLORER, readCount, readOrder, readPrice, short, SYMBOLS, usd, type Order, type StateName, type Sym } from "../lib/chain";
+import { COINS, EXPLORER, readCount, readOrder, readPrice, short, SYMBOLS, usd, type Order, type Sym } from "../lib/chain";
 import btc from "../../../contracts/deployments/order-run-btc.json";
 import bnb from "../../../contracts/deployments/order-run-bnb.json";
 import eth from "../../../contracts/deployments/order-run-eth.json";
@@ -14,12 +14,6 @@ document.addEventListener("click", (e) => { if (menu.open && (!menu.contains(e.t
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary")!.focus(); } });
 
 // ------------------------------------------------------------ live orders
-const rows = SYMBOLS.map((s) => ({ s, tr: $(`[data-coin="${s}"]`) }));
-const cells = (s: Sym, price: string, low: string, high: string, size: string, state: string, sold = false) =>
-  `<td>${s}</td><td data-h="Market price">${price}</td><td data-h="Stop-loss">${low}</td><td data-h="Take-profit">${high}</td><td data-h="Amount">${size}</td><td data-h="Status"><span class="pill ${sold ? "Sold" : ""}">${state}</span></td>`;
-for (const { s, tr } of rows) tr.innerHTML = cells(s, "…", "…", "…", "…", "…");
-const WORD: Record<StateName, string> = { None: "", Waiting: "Waiting", Checking: "Checking", Unsold: "Reached", Sold: "Sold", Closed: "Cancelled" };
-
 /** The newest order still waiting, or the newest one if none is. */
 async function newest(s: Sym) {
   const n = await readCount(COINS[s]);
@@ -29,10 +23,8 @@ async function newest(s: Sym) {
 const fill = (q: string, values: string[]) => document.querySelectorAll(`${q} dd`).forEach((dd, i) => { dd.textContent = values[i]!; });
 async function refresh() {
   const waiting: Order[] = [];
-  const counts = await Promise.all(rows.map(async ({ s, tr }) => {
+  const counts = await Promise.all(SYMBOLS.map(async (s) => {
     const [p, { n, order: o }] = await Promise.all([readPrice(COINS[s]), newest(s)]);
-    const code = (h: string) => `<code>${short(h, 10, 4)}</code>`;
-    if (o) tr.innerHTML = cells(s, usd(p.usd), code(o.low), code(o.high), o.size > 0n ? `<span>${Number(o.size) / 1e6} test ${s} <small>public after the sale</small></span>` : code(o.amount), WORD[o.state], o.state === "Sold");
     if (o?.state === "Waiting") waiting.push(o);
     if (s === "BTC") fill("#open", ["BTC", usd(away(s, p.usd, START.low)), usd(away(s, p.usd, START.high)), `${SIZE[s]} BTC`]);
     return n;
@@ -42,7 +34,7 @@ async function refresh() {
     fill("#sealed", [o.coin, short(o.low, 14, 6), short(o.high, 14, 6), short(o.amount, 14, 6)]);
     $("#sealed-id").textContent = `Live from the chain, ${o.coin} order ${o.id}`;
   }
-  $("#fresh").textContent = `Read live from BNB Chain testnet. ${counts.reduce((a, b) => a + b, 0)} test orders so far.`;
+  $("#fresh").textContent = `${counts.reduce((a, b) => a + b, 0)} test orders so far on BNB Chain testnet.`;
 }
 const live = () => refresh().catch(() => { $("#fresh").textContent = "The network did not answer. Trying again soon."; });
 void live();

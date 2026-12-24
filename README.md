@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml/badge.svg)](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml)
 [![Sourcify](https://img.shields.io/badge/Sourcify-15%2F15%20verified-08773f)](#contracts)
-[![tests](https://img.shields.io/badge/tests-55%20passing-08773f)](#run-it-yourself)
+[![tests](https://img.shields.io/badge/tests-60%20passing-08773f)](#run-it-yourself)
 [![verify](https://img.shields.io/badge/npm%20run%20verify-138%2F138%20checks-08773f)](#check-it-yourself)
 [![live](https://img.shields.io/badge/live-BNB%20Chain%20testnet-0a0a0a)](https://afterdark-trade.vercel.app)
 
@@ -45,7 +45,7 @@ see it and push the price to it.
 | Signatures needed for a price | **6** of Chainlink's 16 nodes, checked on chain for about 100,000 gas |
 | A stranger reading a hidden price or a waiting amount | **refused**, 15 of 15 tries |
 | Contracts verified on Sourcify | **15 of 15** |
-| Tests | **55**: 35 for the contracts, 20 for the web code |
+| Tests | **60**: 35 for the contracts, 25 for the web code |
 | `npm run verify`, no key needed | **138 checks**, all passing on 24 Dec 2026 |
 
 ## Try it
@@ -201,7 +201,7 @@ All 15 contracts are verified on [Sourcify](https://sourcify.dev). The full list
 
 ```
 cd contracts && npm ci && npx hardhat test     # 35 tests
-cd web && npm ci && npm test                   # 20 tests
+cd web && npm ci && npm test                   # 25 tests
 npm run dev                                    # the site and the app
 npm run verify                                 # everything above, checked on chain
 ```

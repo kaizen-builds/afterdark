@@ -31,7 +31,7 @@ export function startHero(root: HTMLElement, still: boolean) {
     $("#v-size").textContent = reveal(`${SIZE[sym]} ${sym}`);
     $("#v-high").textContent = reveal(at ? usd(at.high) : "");
     $("#v-low").textContent = reveal(at ? usd(at.low) : "");
-    $("#say").textContent = everyone ? "They see that an order exists. Not the prices, not the amount." : "Drag the two lines on the chart. The order sells once a check finds the price at either one.";
+    $("#say").textContent = everyone ? "They see that an order exists, not its prices or amount." : "Drag the two lines to set your prices.";
   }
   function tellAge() { const p = link.get(sym); age.textContent = p ? `Chainlink's ${sym} price: ${usd(p.usd, 2)}, ${ago(p.at)}.` : "Reading the price…"; }
   function show(s: Sym) {
