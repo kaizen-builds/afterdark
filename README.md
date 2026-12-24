@@ -75,7 +75,7 @@ not show a real market move. Every step is in `contracts/deployments/order-run-*
 
 ## Limits
 
-- An order sells only after a check. Anyone can press "Check price" in the app or run the checker below. Between checks, a price can come and go unseen.
+- An order sells only after a check. The checker below runs on a schedule, and anyone can press "Check price" in the app. Between checks, a price can come and go unseen.
 - Each order is checked at most once per Chainlink price. On testnet that can be more than an hour apart.
 - The test coins and the PancakeSwap pools are ours. A helper contract moves the pool to the Chainlink price before a sale.
 - A sale is refused if it would pay less than 97% of the Chainlink price. The owner can retry or cancel and get the coins back.

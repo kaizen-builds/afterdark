@@ -42,7 +42,7 @@
       <a class="btn main" id="place" href="/app/">Use these prices</a>
     </div>
   </div>
-  <div class="src"><p><b id="age">Reading the price…</b> Real Chainlink prices on BNB Chain testnet. Nothing you do here is sent anywhere.</p><p><b>Checks are manual for now.</b> An order sells only after someone presses "Check price", and a new price can take over an hour.</p></div>
+  <div class="src"><p><b id="age">Reading the price…</b> Real Chainlink prices on BNB Chain testnet. Nothing you do here is sent anywhere.</p><p><b>Checks run by themselves.</b> They can start late, and a new price can take over an hour.</p></div>
 </section>
 
 <section class="leak" id="leak">
@@ -58,7 +58,7 @@
   <ol>
     <li><small>Your browser, with the Zama SDK</small><h3>Encrypt</h3><p>Pick a coin, an amount and your prices. They are encrypted before anything is sent.</p></li>
     <li><small>Your wallet, on BNB Chain</small><h3>Lock</h3><p>One transaction locks your coins in the contract, behind the hidden prices.</p></li>
-    <li><small>Chainlink price, Zama encryption</small><h3>Check</h3><p>When Chainlink has a new price, anyone can press "Check price". The contract compares it with yours while they stay encrypted, and says only: wait, or sell this much.</p></li>
+    <li><small>Chainlink price, Zama encryption</small><h3>Check</h3><p>When Chainlink has a new price, our checker asks the contract to look. Anyone else can ask too. The contract compares it with yours while they stay encrypted, and says only: wait, or sell this much.</p></li>
     <li><small>PancakeSwap</small><h3>Sell</h3><p>If a price was reached at the check, your coins are sold. The dollars land in your private balance.</p></li>
   </ol>
 </section>
@@ -87,7 +87,7 @@
       <div><dt>Keep you in</dt><dd>You can cancel and get your coins back until the order sells. If a check is running, it finishes first.</dd></div>
     </dl></div>
     <div><h3>Know this first</h3><dl>
-      <div><dt>Checks are manual for now</dt><dd>Someone has to press "Check price". Anyone can. On the test network a new price can take over an hour, so a sale can come late.</dd></div>
+      <div><dt>A sale can come late</dt><dd>Our checker runs by itself, but it can start late. On the test network a new price can take over an hour. If the checker ever stops, anyone can press "Check price".</dd></div>
       <div><dt>It is hidden until it sells, not forever</dt><dd>After a sale, people see the amount and the dollars. They can guess which price was reached, and that it was between the last two checks.</dd></div>
       <div><dt>It is not audited</dt><dd>No security firm has checked the code. It runs on a test network, with test money.</dd></div>
       <div><dt>Some things always show</dt><dd>Your wallet address, the coin, and the time you placed the order.</dd></div>
@@ -117,7 +117,7 @@
     <details open><summary>What is a stop-loss? What is a take-profit?</summary><p>A stop-loss sells your coin if the price falls to a number you choose, so a bad day does not get worse. A take-profit sells it if the price rises to a number you choose, so you keep the gain.</p></details>
     <details><summary>Do I need to set both?</summary><p>No. Set one or both. Nobody else can tell which you did.</p></details>
     <details><summary>Can it sell below my stop-loss?</summary><p>Yes, if the market drops fast between two checks. It sells at the market price at that moment, and never for less than 97% of it.</p></details>
-    <details><summary>How often is the price checked?</summary><p>When someone presses "Check price" and Chainlink has a new price. On the test network, a new price can take over an hour.</p></details>
+    <details><summary>How often is the price checked?</summary><p>Our checker looks again and again by itself, and anyone can press "Check price" too. On the test network, a new price can take over an hour.</p></details>
     <details><summary>What do I need to try it?</summary><p>A wallet such as MetaMask and a little test BNB for fees. The app gives you free test coins. No email, no password.</p></details>
     <details><summary>Is this real money?</summary><p>No. The coins are test coins, and the PancakeSwap pools hold our own test coins too.</p></details>
   </div>

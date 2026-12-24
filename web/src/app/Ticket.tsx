@@ -152,7 +152,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         )}
         {connected && !wrong && !a.busy && !done && steps.length > 1 && <ol className="steps">{steps.map((x) => <li key={String(x)}>{x}</li>)}</ol>}
         <Status a={a} />
-        <p className="hint"><b>Checks are manual for now.</b> Your order sells only after someone presses "Check price" on it. You can, and so can anyone. A new price can take over an hour.</p>
+        <p className="hint"><b>Checks run by themselves.</b> They can start late, and a new price can take over an hour. You can press "Check price" at any time.</p>
         {!connected && <p className="hint">You need a little test BNB for fees, from the <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">BNB testnet faucet</a>.</p>}
         <table className="eyes">
           <thead><tr><td /><th scope="col">You see</th><th scope="col">Everyone else</th></tr></thead>
