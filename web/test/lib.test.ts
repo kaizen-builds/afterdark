@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { NO_HIGH, NO_LOW, parsePrice, parseSize, pretty, reached, units } from "../src/lib/amount.ts";
+import { bare, NO_HIGH, NO_LOW, parsePrice, parseSize, pretty, reached, units } from "../src/lib/amount.ts";
 
 test("sizes keep every digit", () => {
   assert.deepEqual(parseSize("0.5"), { ok: true, value: 500_000n });
@@ -8,6 +8,18 @@ test("sizes keep every digit", () => {
   assert.deepEqual(parsePrice("48865.15"), { ok: true, value: 4_886_515_000_000n });
   assert.equal(units(1_000_000_001n), "1,000.000001");
   assert.equal(units(500_000n), "0.5");
+});
+test("a comma for decimals is never read as thousands", () => {
+  assert.deepEqual(parseSize("0,5"), parseSize("0.5"));
+  assert.deepEqual(parseSize(",5"), parseSize("0.5"));
+  assert.deepEqual(parseSize("0,500"), parseSize("0.5"));
+  assert.deepEqual(parseSize("12,25"), parseSize("12.25"));
+  assert.equal(parseSize("1,500").ok, false, "could mean 1500 or 1.5, so ask");
+  assert.deepEqual(parsePrice("1533,5"), parsePrice("1533.5"));
+  assert.deepEqual(parsePrice("45,750"), parsePrice("45750"));
+  for (const s of ["1.533,5", "45,75,0", "4,5750.1", "0,5,0"]) { assert.equal(parseSize(s).ok, false, s); assert.equal(parsePrice(s).ok, false, s); }
+  assert.equal(bare("45,750"), "45750");
+  assert.equal(pretty("1533,5"), "1,533.5");
 });
 test("bad numbers are refused, never rounded", () => {
   for (const s of ["", "0", "abc", "-1", "1e5", "0.0000001", "99999999999999999999", ".", "1.2.3"]) assert.equal(parseSize(s).ok, false, s);

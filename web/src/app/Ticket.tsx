@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { ago, APP_ABI, client, COINS, MARKET_ABI, MAX_PRICE_AGE, SYMBOLS, TOKEN_ABI, usd, type Price, type Sym } from "../lib/chain";
-import { NO_HIGH, NO_LOW, parsePrice, pretty, parseSize, reached, units } from "../lib/amount";
+import { bare, NO_HIGH, NO_LOW, parsePrice, pretty, parseSize, reached, units } from "../lib/amount";
 import { change, lastDay, signed } from "../lib/chart";
 import { away, SIZE, START, takeDraft, tidy } from "../lib/draft";
 import { ConnectButton, retry, Status, SwitchButton, Tx, useAction, useHistory, useMe, useRead, useRefresh, useSend } from "./use";
@@ -107,6 +108,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
 
   const stale = !!now && Date.now() / 1000 - now.at > MAX_PRICE_AGE;
   const lowUsd = low.trim() && lo.ok ? Number(lo.value) / 1e8 : null, highUsd = high.trim() && hi.ok ? Number(hi.value) / 1e8 : null;
+  const crossed = lo.ok && hi.ok && lo.value >= hi.value; // an impossible pair is explained in words, not drawn
   const worth = (price: number | null | undefined) => (price && s.ok ? usd((Number(s.value) / 1e6) * price, 0) : "–");
   const mine = [["Stop-loss", lowUsd === null ? "Not set" : usd(lowUsd)], ["Take-profit", highUsd === null ? "Not set" : usd(highUsd)], ["Amount", s.ok ? `${units(s.value)} ${sym}` : "–"]] as const;
 
@@ -126,12 +128,12 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
           <div><dt>Price updated</dt><dd>{now ? ago(now.at) : "…"}{stale && ", checks paused"}</dd></div>
         </dl>
       </section>
-      <Chart sym={sym} day={day} failed={past.isError} again={() => void past.refetch()} low={lowUsd} high={highUsd} locked={!!a.busy}
+      <Chart sym={sym} day={day} failed={past.isError} again={() => void past.refetch()} low={crossed ? null : lowUsd} high={crossed ? null : highUsd} locked={!!a.busy}
         onMove={(side, v) => { (side === "low" ? setLow : setHigh)(pretty(String(tidy(sym, v)))); setDone(null); }} />
       <section className="ticket" aria-label="New order">
         <h2>Sell {sym}</h2>
         <label htmlFor="size">Amount</label>
-        <div className="box"><input id="size" inputMode="decimal" autoComplete="off" value={size} disabled={!!a.busy} onChange={(e) => { setSize(e.target.value); setDone(null); }} /><span>{sym}</span></div>
+        <div className="box"><input id="size" inputMode="decimal" autoComplete="off" value={size} disabled={!!a.busy} onChange={(e) => { setSize(e.target.value); setDone(null); }} onBlur={() => { if (s.ok) setSize(bare(size)); }} /><span>{sym}</span></div>
         <p className="hold">
           <span>{!connected ? "You will get free test coins" : known === null ? "Balance is private" : known !== undefined ? `You hold ${units(known)} test ${sym}` : ""}</span>
           {connected && !wrong && wallet.data && known !== 0n && <button type="button" className="link" disabled={!!a.busy} onClick={() => void more()}>Get {String(FREE[sym])} more</button>}
@@ -168,7 +170,7 @@ function Level({ id, title, hint, value, set, pcts, at, now, off }: { id: "low" 
   return (
     <div className={`level ${id}`}>
       <label htmlFor={id}>{title} <small>{hint}</small></label>
-      <div className="box"><span>$</span><input id={id} inputMode="decimal" autoComplete="off" placeholder="Not set" value={value} disabled={off} onChange={(e) => set(e.target.value)} onBlur={() => set(pretty(value))} />{pct !== null && <em>{signed(pct, 1)}</em>}</div>
+      <div className="box"><span>$</span><input id={id} inputMode="decimal" autoComplete="off" placeholder="Not set" value={value} disabled={off} onChange={(e) => set(e.target.value)} onFocus={(e) => { const el = e.target; if (bare(value) !== value) flushSync(() => set(bare(value))); el.select(); }} onBlur={() => pretty(value) !== value && set(pretty(value))} />{pct !== null && (id === "low" ? pct < 0 : pct > 0) && <em>{signed(pct, 1)}</em>}</div>
       <div className="chips">{pcts.map((x) => <button key={x} type="button" disabled={off || !now} onClick={() => set(at(x))}>{x > 0 ? "+" : ""}{x}%</button>)}<button type="button" disabled={off || !value} aria-label={`No ${title.toLowerCase()}`} onClick={() => set("")}>None</button></div>
     </div>
   );

@@ -50,11 +50,10 @@ function Row({ o, now, mine, secret }: { o: Order; now: Price | undefined; mine:
   const code = (h: string) => <code>{short(h, 6, 4)}</code>;
   return (
     <li className={`row ${o.state === "Closed" ? "past" : ""}`} data-testid={key(o)}>
-      <div className="id"><b>{o.coin}</b> <span>#{o.id}</span></div>
+      <div className="id"><b>{o.coin}</b> <span>#{o.id}</span><small className={mine ? "" : "num"}>{mine ? "You" : short(o.owner)}</small></div>
       <div data-h="Stop-loss">{secret ? <span className="num">{price(secret.low)}</span> : code(o.low)}</div>
       <div data-h="Take-profit">{secret ? <span className="num">{price(secret.high)}</span> : code(o.high)}</div>
       <div data-h="Amount">{secret ? <span className="num">{units(secret.amount)} {o.coin}</span> : o.size > 0n ? <span className="num">{units(o.size)} {o.coin}</span> : code(o.amount)}</div>
-      <div data-h="Owner">{mine ? "You" : <span className="num">{short(o.owner)}</span>}</div>
       <div data-h="Status" className="state"><span className={`pill ${o.state}`}>{WORD[o.state]}</span>{o.state === "Sold" && <b className="num">{usd(Number(o.proceeds) / 1e6, 2)}</b>}</div>
       <div className="acts">
         {live && connected && !wrong && <>
@@ -108,7 +107,7 @@ export function Book({ prices, view, setView }: { prices: Prices; view: View; se
         : !orders.data ? <p className="none">Reading the chain…</p>
         : orders.data.length === 0 ? <p className="none">You have no orders yet. Set your prices above and place one.</p>
         : <>
-          <div className="row heads" aria-hidden="true"><span>Order</span><span>Stop-loss</span><span>Take-profit</span><span>Amount</span><span>Owner</span><span>Status</span><span /></div>
+          <div className="row heads" aria-hidden="true"><span>Order</span><span>Stop-loss</span><span>Take-profit</span><span>Amount</span><span>Status</span><span /></div>
           <ul>{orders.data.map((o) => <Row key={key(o)} o={o} now={prices?.[o.coin]} mine={!!me && me.toLowerCase() === o.owner.toLowerCase()} secret={mine ? secrets?.[key(o)] : undefined} />)}</ul>
         </>}
       <p className="hint">{mine ? "Only your wallet can read these numbers. They stay hidden until the order sells." : "This is exactly what the public sees. Anyone can press \"Check price\". You learn only if the order sells or keeps waiting."}</p>

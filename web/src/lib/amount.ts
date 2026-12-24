@@ -1,8 +1,20 @@
 // Numbers as people type them, and as the contracts store them.
 export type Check = { ok: true; value: bigint } | { ok: false; error: string };
 
+/**
+ * Many phone keyboards type a comma for decimals, so "0,5" has to be 0.5 and never 5.
+ * Commas count as thousands only in full groups, like 45,750. Anything unclear is refused (null).
+ */
+function plain(text: string): string | null {
+  const s = text.trim();
+  if (!s.includes(",")) return s;
+  if (/^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(s)) return s.replace(/,/g, "");
+  return /^\d*,\d*$/.test(s) ? s.replace(",", ".") : null;
+}
+
 function parse(text: string, decimals: number, empty: string): Check {
-  const s = text.trim().replace(/,/g, "");
+  const s = plain(text);
+  if (s === null) return { ok: false, error: "Use a point for decimals, like 0.5." };
   if (s === "") return { ok: false, error: empty };
   if (!/^\d+(\.\d*)?$|^\.\d+$/.test(s)) return { ok: false, error: "Use digits only, like 0.5." };
   const [whole = "0", frac = ""] = s.split(".");
@@ -13,15 +25,22 @@ function parse(text: string, decimals: number, empty: string): Check {
   return { ok: true, value };
 }
 /** Coins, 6 decimals. */
-export const parseSize = (t: string) => parse(t, 6, "Enter how much to sell.");
+export function parseSize(t: string): Check {
+  const both = /^\s*([1-9]\d{0,2}),(\d{3})\s*$/.exec(t); // 1,500 is 1500 to some people and 1.5 to others
+  if (both) return { ok: false, error: `Is that ${both[1]}${both[2]} or ${both[1]}.${both[2]}? Type it without the comma.` };
+  return parse(t, 6, "Enter how much to sell.");
+}
 /** Dollars per coin, 8 decimals like the price feed. */
 export const parsePrice = (t: string) => parse(t, 8, "Enter a price.");
 
 /** A typed number with commas: "45750" is "45,750". Anything that is not a number is left alone. */
 export const pretty = (t: string) => {
-  const m = /^(\d+)(\.\d*)?$/.exec(t.trim().replace(/,/g, ""));
+  const m = /^(\d+)(\.\d*)?$/.exec(plain(t) ?? "");
   return m ? m[1]!.replace(/\B(?=(\d{3})+$)/g, ",") + (m[2] ?? "") : t;
 };
+
+/** The same number without commas, for the moment someone edits it. */
+export const bare = (t: string) => plain(t) ?? t;
 
 /** 6-decimal units as a short number: 500000 is "0.5". */
 export const units = (v: bigint) => {

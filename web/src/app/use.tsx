@@ -1,5 +1,5 @@
 // What every screen shares: prices, the wallet, private reading, one action at a time.
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { useConnect, useConnection, useSwitchChain, useWriteContract } from "wagmi";
@@ -106,12 +106,23 @@ export function ConnectButton({ className = "btn main", label = "Connect wallet"
   const has = typeof window !== "undefined" && "ethereum" in window;
   const here = typeof window === "undefined" ? "" : window.location.host + window.location.pathname;
   const [asked, setAsked] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!asked) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setAsked(false); };
+    // In the header the message floats over the page, so a tap anywhere else closes it.
+    const tap = (e: PointerEvent) => { if (box.current?.closest(".bar") && !box.current.contains(e.target as Node)) setAsked(false); };
+    document.addEventListener("keydown", key);
+    document.addEventListener("pointerdown", tap);
+    return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", tap); };
+  }, [asked]);
   return (
-    <span className="connect">
+    <span className="connect" ref={box}>
       <button type="button" className={className} disabled={isPending || disabled} onClick={() => (has ? connect({ connector: injected() }) : setAsked(true))}>{isPending ? "Look at your wallet" : label}</button>
       {asked && !has && (
         <span className="nowallet" role="status">
           No wallet in this browser. On a phone, <a href={`https://metamask.app.link/dapp/${here}`}>open this page in MetaMask</a>. On a computer, install <a href="https://metamask.io/download/" target="_blank" rel="noreferrer">MetaMask</a> or <a href="https://rabby.io/" target="_blank" rel="noreferrer">Rabby</a> and reload.
+          <button type="button" className="link" onClick={() => setAsked(false)}>Close</button>
         </span>
       )}
       {error && <span className="nowallet bad" role="alert">{explain(error)}</span>}
