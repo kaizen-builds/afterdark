@@ -5,39 +5,60 @@
 .bar nav a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 15px; border-radius: 10px; text-decoration: none; color: var(--mute); font-weight: 600; font-size: 16px; white-space: nowrap; }
 .bar nav a:hover { color: var(--ink); }
 .bar nav a[aria-current] { background: var(--pane); color: var(--ink); }
-.bar nav small { background: var(--main); color: #fff; font-weight: 740; font-size: 13px; padding: 1px 7px; border-radius: 3px; }
+.bar nav small { background: var(--main); color: var(--on); font-weight: 740; font-size: 13px; padding: 1px 7px; border-radius: 3px; }
 main { max-width: 1320px; margin: 0 auto; padding: clamp(30px, 5vw, 68px) clamp(16px, 4vw, 56px) 90px; min-height: 76vh; }
 h1 { font-size: clamp(32px, 3.7vw, 52px); max-width: 11em; }
-code { font: 400 14px/1.4 var(--mono); color: var(--main); overflow-wrap: anywhere; }
+code { font: 400 14px/1.4 var(--mono); color: var(--link); overflow-wrap: anywhere; }
 .connect { display: block; position: relative; }
 .nowallet { display: block; margin-top: 12px; font-size: 15px; color: var(--mute); max-width: 26em; }
 .nowallet.bad, .bad { color: var(--bad); }
-.nowallet a, .hint a, .status a { color: var(--main); }
+.nowallet a, .hint a, .status a { color: var(--link); }
 .bar .nowallet { position: absolute; right: 0; top: 48px; width: min(310px, 86vw); padding: 14px 16px; background: #fff; border-radius: 12px; box-shadow: 0 16px 50px #00000038; color: var(--ink); z-index: 5; }
 
-.desk { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); gap: clamp(36px, 7vw, 116px); align-items: start; }
+.desk { display: grid; grid-template: "market ticket" auto "view ticket" 1fr / minmax(0, 1fr) minmax(0, 420px); gap: 28px clamp(32px, 4.5vw, 64px); align-items: start; }
+.market { grid-area: market; }
+.ticket { grid-area: ticket; }
+.view { grid-area: view; }
+.chart { margin-top: 26px; }
+.chart figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin-bottom: 10px; color: var(--mute); font-size: 16px; font-variant-numeric: tabular-nums; }
+.chart figcaption b { color: var(--ink); font-size: 25px; font-weight: 740; font-stretch: 108%; }
+.chart figcaption .lohi { margin-left: auto; }
+.plot { position: relative; height: 300px; touch-action: pan-y; cursor: crosshair; }
+.plot svg { position: absolute; inset: 0; display: block; }
+.plot.wait { display: grid; place-items: center; background: var(--card); border-radius: 14px; color: var(--mute); cursor: default; }
+.plot text { fill: var(--mute); font-size: 14px; font-variant-numeric: tabular-nums; }
+.plot .grid { stroke: var(--edge); stroke-width: 1; }
+.plot .price { fill: none; stroke: var(--main); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.plot .dot { fill: var(--main); stroke: #fff; stroke-width: 2; }
+.plot .last { fill: var(--ink); font-weight: 700; }
+.plot .lvl rect { fill: var(--main); opacity: .09; }
+.plot .lvl line { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.plot .lvl text { fill: var(--ink); font-weight: 640; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.plot .cross { stroke: var(--ink); stroke-width: 1; }
+.tip { position: absolute; width: 130px; padding: 7px 10px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.35; text-align: center; pointer-events: none; font-variant-numeric: tabular-nums; }
+.tip b { display: block; font-size: 16px; }
 .coins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 32px 0 0; }
 .coins button { text-align: left; padding: 13px 15px 14px; border: 0; border-radius: 10px; background: var(--card); cursor: pointer; display: grid; gap: 1px; }
 .coins button b { font-size: 19px; font-weight: 740; font-stretch: 110%; }
 .coins button span { color: var(--mute); font-size: 15px; font-variant-numeric: tabular-nums; }
 .coins button:hover { background: var(--pane); }
-.coins button[aria-pressed="true"] { background: var(--main); color: #fff; }
-.coins button[aria-pressed="true"] span { color: #d6d6d6; }
+.coins button[aria-pressed="true"] { background: var(--main); color: var(--on); }
+.coins button[aria-pressed="true"] span { color: var(--on); }
 .ticket label { display: block; margin: 26px 0 8px; font-weight: 600; }
-.level { margin-top: 26px; }
-.level label { margin-top: 0; }
+.level + .level { margin-top: 26px; }
+.ticket .level label { margin-top: 0; }
 .ticket label small { font-size: 15px; font-weight: 500; color: var(--mute); margin-left: 6px; }
 .box input::placeholder { color: #8a8a8a; font-weight: 600; }
 .box { display: flex; align-items: center; gap: 10px; height: 66px; padding: 0 18px; background: var(--card); border-radius: 10px; border: 2px solid transparent; }
 .box:focus-within { border-color: var(--main); }
 .box input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: 0; font-size: 28px; font-weight: 700; font-stretch: 108%; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .box span { color: var(--mute); font-size: 20px; font-weight: 600; }
-.box em { font-style: normal; color: var(--main); font-weight: 640; font-variant-numeric: tabular-nums; }
+.box em { font-style: normal; color: var(--link); font-weight: 640; font-variant-numeric: tabular-nums; }
 .chips { display: flex; gap: 8px; margin-top: 8px; }
 .chips button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: var(--card); color: var(--mute); font-weight: 600; font-size: 15px; cursor: pointer; font-variant-numeric: tabular-nums; }
 .chips button:hover { background: var(--pane); color: var(--ink); }
 .hold, .hint { margin-top: 10px; color: var(--mute); font-size: 15px; }
-.link { border: 0; background: none; color: var(--main); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 8px; }
+.link { border: 0; background: none; color: var(--link); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 8px; }
 .warn { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: var(--pane); }
 .ticket > .bad { margin-top: 14px; }
 .ticket > .btn, .ticket > .connect { margin-top: 24px; }
@@ -60,7 +81,7 @@ button:disabled, input:disabled { cursor: default; }
 .view thead th { font-weight: 700; }
 .view tbody th { padding-left: 0; font-weight: 500; color: var(--mute); }
 .view tr > :nth-child(2) { font-weight: 660; }
-.view tr > :nth-child(3) { background: var(--main); color: #fff; border-color: var(--line); }
+.view tr > :nth-child(3) { background: var(--main); color: var(--on); border-color: var(--line); }
 .view thead tr > :nth-child(3) { border-radius: 14px 14px 0 0; }
 .view tbody tr:last-child > :nth-child(3) { border-radius: 0 0 14px 14px; }
 .view .hint { margin-top: 20px; font-size: 15px; }
@@ -77,7 +98,7 @@ button:disabled, input:disabled { cursor: default; }
 .card { padding: 26px clamp(18px, 2.6vw, 34px); background: var(--card); border-radius: 16px; }
 .ct { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .pill { flex: none; padding: 4px 13px; border-radius: 99px; background: var(--pane); font-size: 15px; font-weight: 620; }
-.card.lit .pill { background: var(--main); color: #fff; }
+.card.lit .pill { background: var(--main); color: var(--on); }
 .card h3 { font-size: 23px; }
 .card h3 small { font-size: 15px; font-weight: 500; font-stretch: 100%; letter-spacing: 0; color: var(--mute); margin-left: 6px; }
 .state { margin-top: 6px; }
@@ -91,12 +112,13 @@ footer { padding: 26px var(--in) 40px; background: var(--card); color: var(--dim
 footer p:first-child { display: flex; flex-wrap: wrap; gap: 6px 30px; }
 footer b { color: var(--ink); font-weight: 640; font-variant-numeric: tabular-nums; }
 @media (max-width: 1240px) {
-  .desk { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+  .desk { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 28px 32px; }
   .view { padding: 24px; }
   .view th, .view td { padding: 14px 12px; font-size: 16px; }
 }
 @media (max-width: 900px) {
-  .desk { grid-template-columns: minmax(0, 1fr); }
+  .desk { grid-template: "market" "ticket" "view" / minmax(0, 1fr); }
+  .chart figcaption .lohi { margin-left: 0; }
   .bar { flex-wrap: wrap; gap: 10px 12px; padding-top: 14px; padding-bottom: 10px; }
   .bar .logo { margin-right: auto; }
   .bar nav { order: 3; width: 100%; margin: 0; }

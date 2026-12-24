@@ -5,6 +5,7 @@ import { APP_ABI, client, COINS, MARKET_ABI, SYMBOLS, TOKEN_ABI, usd, type Price
 import { NO_HIGH, NO_LOW, parsePrice, parseSize, reached, units } from "../lib/amount";
 import { ConnectButton, retry, Status, SwitchButton, Tx, useAction, useMe, useRead, useRefresh, useSend } from "./use";
 import { Preview } from "./Preview";
+import { PriceChart } from "./PriceChart";
 
 /** Free test coins per tap, in whole coins. */
 const FREE: Record<Sym, bigint> = { BTC: 1n, BNB: 50n, ETH: 10n };
@@ -97,11 +98,14 @@ export function Ticket({ prices }: { prices: Record<Sym, Price> | undefined }) {
 
   return (
     <div className="desk">
-      <section className="ticket" aria-label="New order">
+      <section className="market" aria-label="Coin and price">
         <h1>Place a hidden order</h1>
         <div className="coins" role="group" aria-label="Coin">
           {SYMBOLS.map((x) => <button key={x} type="button" aria-pressed={x === sym} disabled={!!a.busy} onClick={() => pick(x)}><b>{x}</b><span>{prices ? usd(prices[x].usd) : "…"}</span></button>)}
         </div>
+        <PriceChart sym={sym} now={now} low={low.trim() && lo.ok ? Number(lo.value) / 1e8 : null} high={high.trim() && hi.ok ? Number(hi.value) / 1e8 : null} />
+      </section>
+      <section className="ticket" aria-label="Your prices and amount">
         <Level id="low" title="Stop-loss" hint="Sell if the price falls to" value={low} set={(v) => { setLow(v); setDone(null); }} pcts={[-5, -8, -15]} at={at} now={now?.usd} off={!!a.busy} />
         <Level id="high" title="Take-profit" hint="Sell if the price rises to" value={high} set={(v) => { setHigh(v); setDone(null); }} pcts={[5, 8, 15]} at={at} now={now?.usd} off={!!a.busy} />
         <label htmlFor="size">How much to sell</label>

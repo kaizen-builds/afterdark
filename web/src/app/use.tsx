@@ -5,7 +5,7 @@ import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { useConnect, useConnection, useSwitchChain, useWriteContract } from "wagmi";
 import { injected } from "wagmi/connectors/injected";
 import type { Address, Hex } from "viem";
-import { CHAIN, client, COINS, CUSD, EXPLORER, readCount, readOrder, readPrice, APP_ABI, SYMBOLS, type Coin, type Order, type Price, type Sym } from "../lib/chain";
+import { CHAIN, client, COINS, CUSD, EXPLORER, readCount, readHistory, readOrder, readPrice, APP_ABI, SYMBOLS, type Coin, type Order, type Price, type Sym } from "../lib/chain";
 import { explain } from "../lib/errors";
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -20,6 +20,9 @@ export function usePrices() {
     queryFn: async () => Object.fromEntries(await Promise.all(SYMBOLS.map(async (s) => [s, await readPrice(COINS[s])]))) as Record<Sym, Price>,
   }).data;
 }
+
+export const useHistory = (sym: Sym) =>
+  useQuery({ queryKey: ["history", sym], staleTime: 300_000, refetchInterval: 300_000, queryFn: () => readHistory(COINS[sym]) });
 
 export function useMe() {
   const { address, chainId, isConnected } = useConnection();

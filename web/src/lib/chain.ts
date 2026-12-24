@@ -55,7 +55,10 @@ export const MARKET_ABI = parseAbi([
   "function alignAndResolve(address app, uint256 id, uint64 answer, bytes proof)",
   "function alignAndSell(address app, uint256 id)",
 ]);
-export const FEED_ABI = parseAbi(["function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)"]);
+export const FEED_ABI = parseAbi([
+  "function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)",
+  "function getRoundData(uint80) view returns (uint80,int256,uint256,uint256,uint80)",
+]);
 
 export const STATE = ["None", "Waiting", "Checking", "Unsold", "Sold", "Closed"] as const;
 export type StateName = (typeof STATE)[number];
@@ -66,6 +69,17 @@ export interface Price { roundId: bigint; raw: bigint; usd: number; at: number }
 export async function readPrice(coin: Coin): Promise<Price> {
   const r = await client.readContract({ address: coin.feed, abi: FEED_ABI, functionName: "latestRoundData" });
   return { roundId: r[0], raw: r[1], usd: Number(r[1]) / 1e8, at: Number(r[3]) };
+}
+
+/** The feed's own past answers, newest first. A new one comes about every 15 minutes, so 130 cover a day. */
+export async function readHistory(coin: Coin): Promise<{ at: number; usd: number }[]> {
+  const { roundId } = await readPrice(coin);
+  const rounds = await client.multicall({
+    contracts: Array.from({ length: 130 }, (_, i) => ({ address: coin.feed, abi: FEED_ABI, functionName: "getRoundData", args: [roundId - BigInt(i)] }) as const),
+  });
+  const out = rounds.flatMap((r) => (r.status === "success" ? [{ at: Number(r.result[3]), usd: Number(r.result[1]) / 1e8 }] : []));
+  if (!out.length) throw new Error("No past prices came back");
+  return out;
 }
 
 export interface Order {

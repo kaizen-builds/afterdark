@@ -2,7 +2,8 @@
 :root {
   --bg: #ffffff; --card: #f4f4f4; --pane: #e7e7e7; --edge: #dedede;
   --ink: #0d0d0d; --mute: #525252; --dim: #616161;
-  --main: #0d0d0d; --main-2: #333333; --line: #3d3d3d; --bad: #b3200c; --ok: #04603c;
+  --main: #ff5a1f; --main-2: #ff7440; --on: #1a0a02; --link: #b93400; --line: color-mix(in srgb, var(--on) 28%, var(--main));
+  --bad: #b3200c; --ok: #04603c;
   --font: "Mona Sans Variable", "Mona Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   color-scheme: light;
@@ -13,16 +14,16 @@ body { font: 400 17px/1.55 var(--font); color: var(--ink); background: var(--bg)
 p { text-wrap: pretty; }
 a { color: inherit; }
 button, input { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--main); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 h1, h2 { font-stretch: 118%; font-weight: 780; letter-spacing: -.028em; line-height: 1.02; text-wrap: balance; }
 h3 { font-stretch: 108%; font-weight: 700; letter-spacing: -.012em; }
 .skip { position: absolute; left: -999px; }
-.skip:focus { left: 16px; top: 16px; z-index: 99; background: var(--main); color: #fff; padding: 10px 14px; }
+.skip:focus { left: 16px; top: 16px; z-index: 99; background: var(--main); color: var(--on); padding: 10px 14px; }
 .logo { display: block; flex: none; line-height: 0; }
 .logo img { height: 25px; width: auto; display: block; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding: 0 26px; border: 0; border-radius: 10px; font-weight: 680; font-stretch: 104%; text-decoration: none; cursor: pointer; white-space: nowrap; transition: background .15s; }
 .btn.sm { min-height: 44px; padding: 0 18px; font-size: 15px; }
-.btn.main { background: var(--main); color: #fff; }
+.btn.main { background: var(--main); color: var(--on); }
 .btn.main:hover { background: var(--main-2); }
 .btn.white { background: #fff; color: var(--ink); }
 .btn.white:hover { background: var(--pane); }
