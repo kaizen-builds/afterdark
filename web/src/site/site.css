@@ -70,9 +70,12 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .proof td { padding: 19px 16px 19px 0; border-top: 1px solid var(--edge); font-size: 18px; }
 .proof td a { color: var(--blue); text-underline-offset: 4px; }
 
-.end { margin-top: clamp(90px, 11vw, 160px); padding: clamp(80px, 9vw, 130px) 18px; text-align: center; background: var(--blue); color: #fff; }
-.end h2 { font-size: clamp(40px, 6vw, 88px); letter-spacing: -.04em; }
-.end .btn { margin-top: 34px; }
+.behind { margin-top: clamp(90px, 11vw, 160px); padding: clamp(72px, 8vw, 120px) var(--in); background: var(--blue); color: #fff; }
+.behind dl { margin: 40px 0 44px; }
+.behind dl div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 8px 40px; align-items: baseline; padding: 22px 0; border-top: 1px solid #6688ff; }
+.behind dt { font-size: clamp(24px, 2.3vw, 33px); font-weight: 740; font-stretch: 110%; letter-spacing: -.02em; }
+.behind div:first-child dt { color: var(--sun); }
+.behind dd { font-size: 18px; color: #e6ecff; max-width: 36em; }
 footer { background: #fff; display: flex; flex-wrap: wrap; gap: 18px 44px; align-items: baseline; padding: 36px var(--in) 46px; color: var(--dim); font-size: 14.5px; }
 footer p { max-width: 46em; }
 footer .build { margin-left: auto; }
@@ -82,7 +85,7 @@ footer .build { margin-left: auto; }
   .top { justify-content: space-between; padding-top: 16px; }
   .hero { padding-top: 100px; }
   .acts .soft { display: none; }
-  .how ol, .qa { grid-template-columns: minmax(0, 1fr); }
+  .how ol, .qa, .behind dl div { grid-template-columns: minmax(0, 1fr); }
   .demo { min-height: 390px; margin-top: 28px; }
   .ex { bottom: 6px; }
   .tag { font-size: 15.5px; max-width: calc(100% - 36px); }
@@ -97,3 +100,4 @@ footer .build { margin-left: auto; }
   .live td, .proof td { border: 0; padding: 5px 0; font-size: 16.5px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
   .live td:not(:first-child)::before, .proof td:not(:first-child)::before { content: attr(data-h); color: var(--mute); }
 }
+@media (max-width: 1020px) { .top nav { display: none; } .top { justify-content: space-between; } }
