@@ -1,72 +1,93 @@
 {
   "chainId": 97,
   "coin": "BNB",
-  "app": "0x44daad848449abbf977ee372001180e4ac4cc120",
+  "app": "0x238690791925aec66e5c317d37e0dcec4edda772",
   "owner": "0x625908eAF1df8873346D0E81cdB77dD41f58CC1B",
   "stranger": "0xF0e2EBE14b7e8F8b74C6f5A982D647BA6fD072Ae",
   "steps": {
     "price": {
-      "usd": 453.63897794
+      "usd": 452.38891466
     },
     "faucet": {
-      "tx": "0x93a1cb9b5a92b936ce2b5c95ea2428c5cdca06cec94da93d317ee2a0e0c89fa6",
+      "tx": "0xcc0d1e4ebd3cb90b53fe059b3693af1eb975003a5de0b2769fbbf16449677319",
       "amount": "3 BNB, already shielded"
     },
     "allow": {
-      "tx": "0x2564a3f10637270c44fe444a83a506e15e03c7912c0f65d27b4560efb8b829fc"
+      "tx": "0x93ecf3da749f7001a436ee3a7730d21ebf1db85b6ea2feaba9c50ef56f98d5d1"
     },
-    "place, stop 10% under the price": {
-      "tx": "0x1583671102ec2504a64d75d4aa7c71e1467343696f472df0e6b9a1672ac4b827",
+    "place, both prices 10% away": {
+      "tx": "0xfd995013f2df243618ca01be0f4b04e1315deeb94ba5c6722aed1f815122304f",
       "id": 0,
-      "gas": 939113
+      "gas": 947016
     },
-    "place, stop above the price": {
-      "tx": "0xe03c2ec06f581cd66653d132528957797d5173456b616860c558c320239eb978",
+    "place, stop-loss already reached": {
+      "tx": "0x4df23796dbb41311b8295807afc3a22d3f12458a364cb949992f2675caf7915d",
       "id": 1,
-      "gas": 900956
+      "gas": 908871
+    },
+    "place, take-profit already reached": {
+      "tx": "0x5bf06dde5a72c0c3f71b49a8037fe94b35754b016113a422fb275ef4b0ced43b",
+      "id": 2,
+      "gas": 908883
     },
     "round, should wait": {
-      "checkTx": "0xbe34ea2614238fe12c002d4a35a9eda14c88a64845d241587273d25d9d415bbb",
-      "resolveTx": "0xf89a25775d4c16f5c3fb5046f0b5a2e1b8e6796b0cbba2917304fa12a4ee4217",
+      "checkTx": "0x32e12745db21efee303e07cf0f45ee3144ffb8063c176b9641efba6449a8beb7",
+      "resolveTx": "0x0f3760ac34a6f5b1f902f1b488139725a8a479f52855b5353bac128ed921a3b9",
       "answer": "0",
-      "seconds": 8.9,
-      "checkGas": 559210,
-      "resolveGas": 389860,
+      "seconds": 9.3,
+      "checkGas": 563314,
+      "resolveGas": 391165,
       "events": [
         "NotYet"
       ]
     },
-    "round, should sell": {
-      "checkTx": "0x42eae1eb3fac186cac42628de270b27b431b916f728d2dd83e4c5c0e40dbb690",
-      "resolveTx": "0x9b2b9943474f73f8055b525d79157e2fe0c7d56ade2968398b77d2dcbd890961",
+    "round, stop-loss should sell": {
+      "checkTx": "0x5284c82d6d24d566f8b8fbbf095610fb8b3dc26cc0960bf87c7fa13ef82f3525",
+      "resolveTx": "0x3a19b0361416b54248209caa70322217a707eb0222c215b7a1a760760a549107",
       "answer": "500000",
-      "seconds": 9.2,
-      "checkGas": 559222,
-      "resolveGas": 870793,
+      "seconds": 9.6,
+      "checkGas": 563326,
+      "resolveGas": 877161,
       "events": [
         "Fired",
         "Sold"
       ],
-      "sold": 226.31462
+      "sold": 225.691108
     },
-    "order": {
+    "round, take-profit should sell": {
+      "checkTx": "0x1309fc6ce515f942709b22c8e557dfe12e9a3e16ad9d93f382b292d45f1ed451",
+      "resolveTx": "0xedd0d0e219a92a65a1cf4d61fb08fdacfec19b20abb0e1a8e58e1c4be5492026",
+      "answer": "250000",
+      "seconds": 9.4,
+      "checkGas": 563326,
+      "resolveGas": 881269,
+      "events": [
+        "Fired",
+        "Sold"
+      ],
+      "sold": 112.858295
+    },
+    "stop-loss order": {
       "state": "Sold",
       "size": 0.5,
-      "proceedsUSD": 226.31462
+      "proceedsUSD": 225.691108
     },
     "owner's shielded dollars went up by": {
-      "usd": 226.31462
+      "usd": 338.549403
     },
     "stranger tries to read": {
-      "trigger of the waiting order": "refused: NotEntitledError",
-      "trigger of the sold order": "refused: NotEntitledError"
+      "stop-loss of the waiting order": "refused: NotEntitledError",
+      "take-profit of the waiting order": "refused: NotEntitledError",
+      "amount of the waiting order": "refused: NotEntitledError",
+      "stop-loss of the sold order": "refused: NotEntitledError",
+      "take-profit of the sold order": "refused: NotEntitledError"
     },
     "close the waiting order": {
-      "tx": "0x01def32e5f9a68a6f2a53a6b16e1703dcd842cf85ddf039b91b3a9f6c572a8ac"
+      "tx": "0x2e6b71493d8ddf60e6e1615dd24e43f477857b4b7e4a653016d6f7ca79d9d1bb"
     },
     "owner's shielded coins went down by": {
-      "coins": 0.5
+      "coins": 0.75
     }
   },
-  "at": "2026-12-24T00:36:57.738Z"
+  "at": "2026-12-24T01:39:36.032Z"
 }

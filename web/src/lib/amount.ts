@@ -9,7 +9,7 @@ function parse(text: string, decimals: number, empty: string): Check {
   if (frac.length > decimals) return { ok: false, error: `Use at most ${decimals} digits after the point.` };
   const value = BigInt(whole || "0") * 10n ** BigInt(decimals) + BigInt((frac || "0").padEnd(decimals, "0"));
   if (value === 0n) return { ok: false, error: "Enter a number above 0." };
-  if (value >= 2n ** 64n) return { ok: false, error: "That number is too large." };
+  if (value >= 2n ** 64n - 1n) return { ok: false, error: "That number is too large." };
   return { ok: true, value };
 }
 /** Coins, 6 decimals. */
@@ -23,6 +23,7 @@ export const units = (v: bigint) => {
   return `${(v / 1_000_000n).toLocaleString("en-US")}${s ? `.${s}` : ""}`;
 };
 
-export type Kind = "stop" | "profit";
-/** Would this order fire at the price right now? The same test as the contract. */
-export const firesAt = (kind: Kind, trigger: bigint, price: bigint) => (kind === "stop" ? trigger >= price : trigger <= price);
+/** The two values that never fire. An unused side is sent as one of these, encrypted like any other price. */
+export const NO_LOW = 0n, NO_HIGH = 2n ** 64n - 1n;
+/** Which side would sell at this price? The same test as the contract. */
+export const reached = (low: bigint, high: bigint, price: bigint): "stop" | "profit" | null => (low >= price ? "stop" : high <= price ? "profit" : null);

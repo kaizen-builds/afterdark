@@ -7,6 +7,7 @@ const P = 10n ** 8n; // price decimals
 const M = 10n ** 6n; // shielded units
 const State = { Waiting: 1, Checking: 2, Unsold: 3, Sold: 4, Closed: 5 } as const;
 const AGE = 7200n;
+const NEVER_HIGH = 2n ** 64n - 1n; // the take-profit that never fires. 0 is the stop-loss that never fires.
 
 void describe("Afterdark", async function () {
   const { fhevm, viem, networkHelpers } = await network.create() as any;
@@ -41,15 +42,15 @@ void describe("Afterdark", async function () {
     await c.write.wrap([w.account.address, units * 10n ** 12n]);
     await c.write.setOperator([k.app.address, 281474976710655]);
   }
-  async function seal(k: Kit, user: Address, amount: bigint, trigger: bigint, below: boolean) {
+  async function seal(k: Kit, user: Address, amount: bigint, low: bigint | null, high: bigint | null) {
     const e = await fhevm.client.encryptValues({
-      values: [{ type: "uint64", value: amount }, { type: "uint64", value: trigger * P }, { type: "bool", value: below }],
+      values: [{ type: "uint64", value: amount }, { type: "uint64", value: low === null ? 0n : low * P }, { type: "uint64", value: high === null ? NEVER_HIGH : high * P }],
       contractAddress: k.app.address, userAddress: user,
     });
     return [...e.encryptedValues.map(hex), hex(e.inputProof)] as [Hex, Hex, Hex, Hex];
   }
-  async function place(k: Kit, w: Wallet, amount: bigint, trigger: bigint, below: boolean) {
-    const args = await seal(k, w.account.address, amount, trigger, below);
+  async function place(k: Kit, w: Wallet, amount: bigint, low: bigint | null, high: bigint | null = null) {
+    const args = await seal(k, w.account.address, amount, low, high);
     await (await as("Afterdark", k.app, w)).write.place(args);
     return (await k.app.read.count()) - 1n as bigint;
   }
@@ -70,18 +71,22 @@ void describe("Afterdark", async function () {
     return BigInt(await fhevm.helpers.decryptUint64({ euint64, contractAddress: token.address, userAddress: w.account.address }));
   }
 
-  for (const [name, trigger, below, fires] of [
-    ["stop-loss, price above it", 45_000n, true, false],
-    ["stop-loss, price exactly on it", 47_000n, true, true],
-    ["stop-loss, price under it", 48_000n, true, true],
-    ["take-profit, price under it", 50_000n, false, false],
-    ["take-profit, price exactly on it", 47_000n, false, true],
-    ["take-profit, price above it", 46_000n, false, true],
-  ] as [string, bigint, boolean, boolean][])
+  for (const [name, low, high, fires] of [
+    ["stop-loss only, price above it", 45_000n, null, false],
+    ["stop-loss only, price exactly on it", 47_000n, null, true],
+    ["stop-loss only, price under it", 48_000n, null, true],
+    ["take-profit only, price under it", null, 50_000n, false],
+    ["take-profit only, price exactly on it", null, 47_000n, true],
+    ["take-profit only, price above it", null, 46_000n, true],
+    ["both, price between them", 45_000n, 50_000n, false],
+    ["both, price on the stop-loss", 47_000n, 50_000n, true],
+    ["both, price on the take-profit", 45_000n, 47_000n, true],
+    ["neither set", null, null, false],
+  ] as [string, bigint | null, bigint | null, boolean][])
     void it(`${name}: ${fires ? "sells" : "waits"}`, async () => {
       const k = await kit();
       await shield(k, alice, 2n * M);
-      const id = await place(k, alice, M, trigger, below);
+      const id = await place(k, alice, M, low, high);
       const o = await run(k, id);
       assert.equal(o.state, fires ? State.Sold : State.Waiting);
       assert.equal(o.size, fires ? M : 0n);
@@ -89,10 +94,39 @@ void describe("Afterdark", async function () {
       assert.equal(await balance(k, k.cUSD, alice), fires ? 47_000n * M : 0n);
     });
 
+  for (const [name, next] of [["falls to the stop-loss", 44_900n], ["rises to the take-profit", 50_100n]] as [string, bigint][])
+    void it(`one order, two prices: waits, then sells once when the price ${name}`, async () => {
+      const k = await kit();
+      await shield(k, alice, M);
+      const id = await place(k, alice, M, 45_000n, 50_000n);
+      assert.equal((await run(k, id)).state, State.Waiting);
+      await setPrice(k, next);
+      assert.equal((await run(k, id)).state, State.Sold);
+      assert.equal(await balance(k, k.cUSD, alice), next * M);
+      await setPrice(k, next === 44_900n ? 50_100n : 44_900n); // the other side is reached later
+      await assert.rejects(k.app.write.check([[id]]), /WrongState/);
+      assert.equal(await balance(k, k.cUSD, alice), next * M);
+    });
+
+  void it("does not fire an unused side at extreme prices", async () => {
+    const k = await kit();
+    await shield(k, alice, 2n * M);
+    const stop = await place(k, alice, M, 45_000n), profit = await place(k, alice, M, null, 50_000n);
+    await k.feed.write.set([NEVER_HIGH - 1n, await now()]);
+    await k.app.write.check([[stop]]);
+    assert.equal((await answer(k, stop)).v, 0n);
+    await k.feed.write.set([1n, await now()]);
+    await k.app.write.check([[profit]]);
+    assert.equal((await answer(k, profit)).v, 0n);
+    const last = await place(k, alice, M, null);
+    await k.feed.write.set([NEVER_HIGH, await now()]);
+    await assert.rejects(k.app.write.check([[last]]), /BadPrice/);
+  });
+
   void it("waits, then sells after the price falls, and an old answer cannot be reused", async () => {
     const k = await kit();
     await shield(k, alice, M);
-    const id = await place(k, alice, M, 45_000n, true);
+    const id = await place(k, alice, M, 45_000n);
     await k.app.write.check([[id]]);
     const first = await answer(k, id);
     await k.app.write.resolve([id, first.v, first.proof]);
@@ -109,8 +143,8 @@ void describe("Afterdark", async function () {
   void it("refuses a false answer in both directions", async () => {
     const k = await kit();
     await shield(k, alice, 2n * M);
-    const waits = await place(k, alice, M, 45_000n, true);
-    const fires = await place(k, alice, M, 48_000n, true);
+    const waits = await place(k, alice, M, 45_000n);
+    const fires = await place(k, alice, M, 48_000n);
     await k.app.write.check([[waits, fires]]);
     const a = await answer(k, waits), b = await answer(k, fires);
     await assert.rejects(k.app.write.resolve([waits, M, a.proof]), "cannot force a sale");
@@ -125,7 +159,7 @@ void describe("Afterdark", async function () {
     const k = await kit();
     await shield(k, alice, 3n * M);
     const ids = [];
-    for (const t of [40_000n, 41_000n, 42_000n]) ids.push(await place(k, alice, M, t, true));
+    for (const t of [40_000n, 41_000n, 42_000n]) ids.push(await place(k, alice, M, t));
     await k.app.write.check([ids]);
     const handles = await Promise.all(ids.map(async (i) => (await order(k, i)).request));
     const r = await fhevm.client.decryptPublicValuesWithSignatures?.({ encryptedValues: handles })
@@ -139,7 +173,7 @@ void describe("Afterdark", async function () {
   void it("still settles when a stranger finishes the unwrap on the token first", async () => {
     const k = await kit();
     await shield(k, alice, M);
-    const id = await place(k, alice, M, 48_000n, true);
+    const id = await place(k, alice, M, 48_000n);
     await k.app.write.check([[id]]);
     const a = await answer(k, id);
     await (await as("ShieldedToken", k.cBTC, bob)).write.finalizeUnwrap([(await order(k, id)).request, a.v, a.proof]);
@@ -151,7 +185,7 @@ void describe("Afterdark", async function () {
   void it("does not sell under the floor, then sells when the market recovers", async () => {
     const k = await kit();
     await shield(k, alice, M);
-    const id = await place(k, alice, M, 48_000n, true);
+    const id = await place(k, alice, M, 48_000n);
     await setPrice(k, 47_000n, 45_000n); // pool 4% under the feed
     assert.equal((await run(k, id)).state, State.Unsold);
     await k.app.write.sell([id]);
@@ -166,7 +200,7 @@ void describe("Afterdark", async function () {
   void it("never traps coins: the feed goes silent after a hit and the owner takes them back", async () => {
     const k = await kit();
     await shield(k, alice, M);
-    const id = await place(k, alice, M, 48_000n, true);
+    const id = await place(k, alice, M, 48_000n);
     await k.app.write.check([[id]]);
     const a = await answer(k, id);
     await networkHelpers.time.increase(Number(AGE) + 60);
@@ -181,7 +215,7 @@ void describe("Afterdark", async function () {
   void it("refuses to check against a stale or broken price", async () => {
     const k = await kit();
     await shield(k, alice, M);
-    const id = await place(k, alice, M, 45_000n, true);
+    const id = await place(k, alice, M, 45_000n);
     await k.feed.write.set([47_000n * P, (await now()) - AGE - 5n]);
     await assert.rejects(k.app.write.check([[id]]), /StalePrice/);
     await k.feed.write.set([0n, await now()]);
@@ -193,7 +227,7 @@ void describe("Afterdark", async function () {
   void it("gives the coins back when the owner closes, but not in the middle of a check", async () => {
     const k = await kit();
     await shield(k, alice, M);
-    const id = await place(k, alice, M, 45_000n, true);
+    const id = await place(k, alice, M, 45_000n);
     assert.equal(await balance(k, k.cBTC, alice), 0n);
     await k.app.write.check([[id]]);
     await assert.rejects(k.app.write.close([id]), /WrongState/);
@@ -205,38 +239,37 @@ void describe("Afterdark", async function () {
     await assert.rejects(k.app.write.check([[id]]), /WrongState/);
   });
 
-  void it("keeps trigger, size and side unreadable, even after the order sells", async () => {
+  void it("keeps both prices and the size unreadable, even after the order sells", async () => {
     const k = await kit();
     await shield(k, alice, 2n * M);
-    const id = await place(k, alice, M, 48_000n, true);
+    const id = await place(k, alice, M, 48_000n, 60_000n);
     const o = await order(k, id);
     const read = (w: Wallet, euint64: Hex) => fhevm.helpers.decryptUint64({ euint64, contractAddress: k.app.address, userAddress: w.account.address });
     const shut = async () => {
-      for (const h of [o.trigger, o.amount]) {
+      for (const h of [o.low, o.high, o.amount]) {
         await assert.rejects(read(bob, h));
         await assert.rejects(fhevm.helpers.decryptPublicUint64WithSignatures({ euint64: h }));
       }
-      await assert.rejects(fhevm.helpers.decryptBool({ ebool: o.below, contractAddress: k.app.address, userAddress: bob.account.address }));
-      await assert.rejects(fhevm.helpers.decryptPublicBoolWithSignatures({ ebool: o.below }));
     };
     await shut();
-    assert.equal(BigInt(await read(alice, o.trigger)), 48_000n * P);
+    assert.equal(BigInt(await read(alice, o.low)), 48_000n * P);
+    assert.equal(BigInt(await read(alice, o.high)), 60_000n * P);
     assert.equal((await run(k, id)).state, State.Sold);
     await shut();
   });
 
-  void it("does not let a stranger reuse someone's encrypted trigger", async () => {
+  void it("does not let a stranger reuse someone's encrypted prices", async () => {
     const k = await kit();
     await shield(k, alice, M);
     await shield(k, bob, M);
-    const sealed = await seal(k, alice.account.address, M, 45_000n, true);
+    const sealed = await seal(k, alice.account.address, M, 45_000n, 50_000n);
     await assert.rejects((await as("Afterdark", k.app, bob)).write.place(sealed));
   });
 
   void it("locks nothing when the owner has less than they asked for", async () => {
     const k = await kit();
     await shield(k, alice, M);
-    const id = await place(k, alice, 5n * M, 48_000n, true);
+    const id = await place(k, alice, 5n * M, 48_000n);
     assert.equal((await run(k, id)).state, State.Waiting);
     assert.equal(await balance(k, k.cBTC, alice), M);
   });
@@ -245,8 +278,8 @@ void describe("Afterdark", async function () {
     const k = await kit();
     await shield(k, alice, 3n * M);
     await shield(k, bob, 5n * M);
-    const a = await place(k, alice, 3n * M, 48_000n, true);
-    const b = await place(k, bob, 5n * M, 40_000n, true);
+    const a = await place(k, alice, 3n * M, 48_000n);
+    const b = await place(k, bob, 5n * M, 40_000n);
     await run(k, a);
     await run(k, b);
     await (await as("Afterdark", k.app, bob)).write.close([b]);
@@ -273,7 +306,12 @@ void describe("Afterdark", async function () {
         await setPrice(k, price);
         await market.write.align();
         assert.ok(Math.abs(await pool() - Number(price)) < 0.001);
+        await market.write.align(); // already lined up: must be harmless, not a revert
+        assert.ok(Math.abs(await pool() - Number(price)) < 0.001);
       }
+      await k.feed.write.set([152_714_259_303n, await now()]); // a price that does not divide evenly
+      for (let i = 0; i < 4; i++) await market.write.align();
+      assert.ok(Math.abs(await pool() - 1527.14259303) < 0.001);
       await (await as("TestMarket", market, bob)).write.faucet([2n * 10n ** 18n]);
       assert.equal(await balance(k, k.cBTC, bob), 2n * M);
     });

@@ -3,12 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { parseEventLogs } from "viem";
 import { ago, APP_ABI, client, COINS, CUSD, MARKET_ABI, MAX_PRICE_AGE, short, TOKEN_ABI, usd, type Order, type Price, type StateName, type Sym } from "../lib/chain";
-import { units } from "../lib/amount";
+import { NO_HIGH, NO_LOW, units } from "../lib/amount";
 import { ConnectButton, retry, Status, SwitchButton, Tx, useAction, useMe, useMyOrders, useRead, useRefresh, useSend, useStreet } from "./use";
 
 type Prices = Record<Sym, Price> | undefined;
-type Secret = { trigger: bigint; amount: bigint; below: boolean };
+type Secret = { amount: bigint; low: bigint; high: bigint };
 const WORD: Record<StateName, string> = { None: "", Waiting: "Waiting", Checking: "Checking", Unsold: "Price reached, not sold yet", Sold: "Sold", Closed: "Cancelled" };
+const price = (v: bigint) => (v === NO_LOW || v === NO_HIGH ? "Not set" : usd(Number(v) / 1e8));
 const key = (o: Order) => `${o.coin}-${o.id}`;
 
 /** Everything anyone can do to an order after it is placed. */
@@ -30,9 +31,9 @@ function useCheck() {
       ? await send({ address: coin.afterdark, abi: APP_ABI, functionName: "resolve", args: [ids[0], v, out.decryptionProof] })
       : await send({ address: coin.market, abi: MARKET_ABI, functionName: "alignAndResolve", args: [coin.afterdark, ids[0], v, out.decryptionProof] });
     await refresh();
-    if (v === 0n) return <>Price not reached yet. The order keeps waiting, still hidden. <Tx hash={r.transactionHash}>See it on BscScan</Tx></>;
+    if (v === 0n) return <>No price reached yet. The order keeps waiting, still hidden. <Tx hash={r.transactionHash}>See it on BscScan</Tx></>;
     const [sold] = parseEventLogs({ abi: APP_ABI, logs: r.logs, eventName: "Sold" });
-    return sold ? <>Price reached. Sold for {usd(Number(sold.args.proceeds) / 1e6, 2)}. <Tx hash={r.transactionHash}>See it on BscScan</Tx></>
+    return sold ? <>A price was reached. Sold for {usd(Number(sold.args.proceeds) / 1e6, 2)}. <Tx hash={r.transactionHash}>See it on BscScan</Tx></>
       : "The price was reached, but the sale would have paid too little. Try the sale again, or cancel and get the coins back.";
   };
 }
@@ -53,9 +54,9 @@ function Card({ o, now, mine, secret }: { o: Order; now: Price | undefined; mine
       <div className="main">
         {o.state === "Sold" && <p className="state">Sold {units(o.size)} {o.coin} for <b>{usd(Number(o.proceeds) / 1e6, 2)}</b></p>}
         {(o.state !== "Closed" || secret) && <dl>
-          <div><dt>Sells at</dt><dd>{secret ? usd(Number(secret.trigger) / 1e8) : <code>{short(o.trigger, 10, 6)}</code>}</dd></div>
+          <div><dt>Stop-loss</dt><dd>{secret ? price(secret.low) : <code>{short(o.low, 10, 6)}</code>}</dd></div>
+          <div><dt>Take-profit</dt><dd>{secret ? price(secret.high) : <code>{short(o.high, 10, 6)}</code>}</dd></div>
           <div><dt>Amount</dt><dd>{secret ? `${units(secret.amount)} ${o.coin}` : o.size > 0n ? `${units(o.size)} ${o.coin}` : <code>{short(o.amount, 10, 6)}</code>}</dd></div>
-          <div><dt>Type</dt><dd>{secret ? (secret.below ? "Stop-loss" : "Take-profit") : <code>{short(o.below, 10, 6)}</code>}</dd></div>
         </dl>}
         {empty && <p className="bad">This order locked nothing, because the wallet held less than the amount asked for. Cancel it and place it again.</p>}
         {live && connected && !wrong && (
@@ -84,8 +85,8 @@ export function Mine({ prices }: { prices: Prices }) {
     const list = orders.data ?? [];
     const purse = await client.readContract({ address: CUSD, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [me!] });
     say("Reading");
-    const got = await read([...list.flatMap((o) => [o.trigger, o.amount, o.below].map((handle) => ({ handle, at: COINS[o.coin].afterdark }))), { handle: purse, at: CUSD }]);
-    setSecrets(Object.fromEntries(list.map((o, i) => [key(o), { trigger: got[i * 3] as bigint, amount: got[i * 3 + 1] as bigint, below: Boolean(got[i * 3 + 2]) }])));
+    const got = await read([...list.flatMap((o) => [o.amount, o.low, o.high].map((handle) => ({ handle, at: COINS[o.coin].afterdark }))), { handle: purse, at: CUSD }]);
+    setSecrets(Object.fromEntries(list.map((o, i) => [key(o), { amount: got[i * 3] as bigint, low: got[i * 3 + 1] as bigint, high: got[i * 3 + 2] as bigint }])));
     setCash({ handle: purse, value: got.at(-1) as bigint });
     return null;
   });
@@ -104,7 +105,7 @@ export function Mine({ prices }: { prices: Prices }) {
         : wrong ? <div className="none"><SwitchButton /></div>
         : orders.isError ? <p className="none bad">The network did not answer. Trying again.</p>
         : !orders.data ? <p className="none">Reading the chain…</p>
-        : orders.data.length === 0 ? <div className="none"><p>You have no orders yet.</p><a className="btn main" href="#/new">Set a hidden stop-loss</a></div>
+        : orders.data.length === 0 ? <div className="none"><p>You have no orders yet.</p><a className="btn main" href="#/new">Place a hidden order</a></div>
         : <ul className="cards">{orders.data.map((o) => <Card key={key(o)} o={o} now={prices?.[o.coin]} mine secret={secrets?.[key(o)]} />)}</ul>}
     </section>
   );

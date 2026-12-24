@@ -71,7 +71,9 @@ contract TestMarket {
                 left -= x;
             }
         } else {
-            coin.mint(address(pair), (u * 1e20) / price - c);
+            // Rounding can put the target just under c when the pool is already lined up.
+            uint256 target = (u * 1e20) / price;
+            if (target > c) coin.mint(address(pair), target - c);
         }
         pair.sync();
     }

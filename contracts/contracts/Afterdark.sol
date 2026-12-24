@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.27;
 
-import {FHE, ebool, euint64, externalEbool, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
+import {FHE, ebool, euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
 import {ZamaBscConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -19,19 +19,23 @@ interface ISwapRouter {
 }
 
 /// @title Afterdark
-/// @notice A stop-loss nobody can see. The trigger price, the size and whether
-///         it is a stop-loss or a take-profit are encrypted before they leave
-///         the browser, and they stay encrypted while the order waits.
+/// @notice A stop-loss and a take-profit in one order, both hidden. The two
+///         prices and the size are encrypted before they leave the browser, and
+///         they stay encrypted while the order waits.
 ///
-///         1. place    the owner locks shielded coins with a hidden trigger
-///         2. check    anyone compares the trigger with the public price, blind
+///         1. place    the owner locks shielded coins behind two hidden prices
+///         2. check    anyone compares them with the public price, blind
 ///         3. resolve  anyone returns Zama's signed answer: "not yet", or the size
 ///         4. the coins are sold and the owner gets shielded dollars
 ///
 /// @dev How one answer is enough. A check asks the shielded token to unwrap
-///      "all of it if the trigger was hit, else 0". The number Zama opens is
+///      "all of it if either price was hit, else 0". The number Zama opens is
 ///      therefore 0 for "not yet", or the size of an order that fired. The
-///      trigger itself is never opened, not even after the order fires.
+///      two prices are never opened, not even after the order fires.
+///
+///      An owner who wants only one side sends a value that never fires for the
+///      other: 0 for the stop-loss, the largest uint64 for the take-profit. It
+///      is encrypted like any other, so nobody can tell it is unused.
 ///
 ///      There is no owner, no pause and no upgrade. Every step after `place`
 ///      is open to anyone, so no operator can hold an order back.
@@ -39,7 +43,7 @@ interface ISwapRouter {
 ///      `place` is called directly rather than through a token callback on
 ///      purpose. In a callback the encrypted inputs would be bound to the token
 ///      and not to the user, so anyone could copy a stranger's encrypted
-///      trigger into their own order and be allowed to read it.
+///      prices into their own order and be allowed to read it.
 contract Afterdark is ZamaBscConfig, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
@@ -59,9 +63,9 @@ contract Afterdark is ZamaBscConfig, ReentrancyGuard {
         uint64 price; // that price, 8 decimals
         uint64 size; // 0 until it fires, then public
         uint256 proceeds; // dollars received, in the dollar's own units
-        euint64 trigger;
         euint64 amount;
-        ebool below; // true: fire at or below the trigger. false: at or above.
+        euint64 low; // stop-loss: fire at or below. 0 means not used.
+        euint64 high; // take-profit: fire at or above. max means not used.
         bytes32 request; // the open unwrap request of the current check
     }
 
@@ -112,11 +116,11 @@ contract Afterdark is ZamaBscConfig, ReentrancyGuard {
 
     // ---------------------------------------------------------------- owner
 
-    /// @notice Lock shielded coins behind a hidden trigger. Needs
+    /// @notice Lock shielded coins behind two hidden prices. Needs
     ///         `coin.setOperator(afterdark, until)` first. If the caller has less
     ///         than `amount`, the order locks 0 and never fires; only the owner
     ///         can see that.
-    function place(externalEuint64 amount, externalEuint64 trigger, externalEbool below, bytes calldata proof)
+    function place(externalEuint64 amount, externalEuint64 low, externalEuint64 high, bytes calldata proof)
         external
         nonReentrant
         returns (uint256 id)
@@ -129,15 +133,15 @@ contract Afterdark is ZamaBscConfig, ReentrancyGuard {
         euint64 asked = FHE.fromExternal(amount, proof);
         FHE.allowTransient(asked, address(coin));
         o.amount = coin.confidentialTransferFrom(msg.sender, address(this), asked);
-        o.trigger = FHE.fromExternal(trigger, proof);
-        o.below = FHE.fromExternal(below, proof);
+        o.low = FHE.fromExternal(low, proof);
+        o.high = FHE.fromExternal(high, proof);
 
         FHE.allowThis(o.amount);
-        FHE.allowThis(o.trigger);
-        FHE.allowThis(o.below);
+        FHE.allowThis(o.low);
+        FHE.allowThis(o.high);
         FHE.allow(o.amount, msg.sender);
-        FHE.allow(o.trigger, msg.sender);
-        FHE.allow(o.below, msg.sender);
+        FHE.allow(o.low, msg.sender);
+        FHE.allow(o.high, msg.sender);
 
         _ordersOf[msg.sender].push(id);
         emit Placed(id, msg.sender);
@@ -163,7 +167,7 @@ contract Afterdark is ZamaBscConfig, ReentrancyGuard {
 
     // --------------------------------------------------------------- anyone
 
-    /// @notice Compare hidden triggers with the public price. The price comes
+    /// @notice Compare hidden prices with the public price. The price comes
     ///         from the feed, never from the caller. Each order is checked at
     ///         most once per price round.
     function check(uint256[] calldata ids) external nonReentrant {
@@ -173,7 +177,7 @@ contract Afterdark is ZamaBscConfig, ReentrancyGuard {
             Order storage o = _orders[ids[i]];
             if (o.state != State.Waiting) revert WrongState(ids[i]);
             if (o.roundId == roundId) revert AlreadyChecked(ids[i], roundId);
-            ebool hit = FHE.select(o.below, FHE.ge(o.trigger, price), FHE.le(o.trigger, price));
+            ebool hit = FHE.or(FHE.ge(o.low, price), FHE.le(o.high, price));
             euint64 answer = FHE.select(hit, o.amount, zero);
             FHE.allowTransient(answer, address(coin));
             o.state = State.Checking;
@@ -279,7 +283,8 @@ contract Afterdark is ZamaBscConfig, ReentrancyGuard {
     function _readPrice() private view returns (uint80 roundId, uint64 price, uint256 at, bool ok) {
         int256 p;
         (roundId, p,, at,) = feed.latestRoundData();
-        if (p > 0 && p <= int256(uint256(type(uint64).max))) price = uint64(uint256(p));
+        // Strictly under max, because max is the take-profit that never fires.
+        if (p > 0 && p < int256(uint256(type(uint64).max))) price = uint64(uint256(p));
         ok = price != 0 && at + maxPriceAge >= block.timestamp;
     }
 

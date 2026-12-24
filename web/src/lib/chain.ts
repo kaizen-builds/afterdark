@@ -24,8 +24,8 @@ export const CUSD = deployed.cUSD as Address;
 export const MAX_PRICE_AGE = deployed.maxPriceAge;
 
 export const APP_ABI = parseAbi([
-  "struct Order { address owner; uint8 state; uint80 roundId; uint64 price; uint64 size; uint256 proceeds; bytes32 trigger; bytes32 amount; bytes32 below; bytes32 request; }",
-  "function place(bytes32 amount, bytes32 trigger, bytes32 below, bytes proof) returns (uint256)",
+  "struct Order { address owner; uint8 state; uint80 roundId; uint64 price; uint64 size; uint256 proceeds; bytes32 amount; bytes32 low; bytes32 high; bytes32 request; }",
+  "function place(bytes32 amount, bytes32 low, bytes32 high, bytes proof) returns (uint256)",
   "function close(uint256 id)",
   "function check(uint256[] ids)",
   "function resolve(uint256 id, uint64 answer, bytes proof)",
@@ -70,7 +70,7 @@ export async function readPrice(coin: Coin): Promise<Price> {
 
 export interface Order {
   coin: Sym; id: number; owner: Address; state: StateName; roundId: bigint; price: number;
-  size: bigint; proceeds: bigint; trigger: Hex; amount: Hex; below: Hex; request: Hex;
+  size: bigint; proceeds: bigint; amount: Hex; low: Hex; high: Hex; request: Hex;
 }
 export async function readOrder(coin: Coin, id: number): Promise<Order> {
   const o = await client.readContract({ address: coin.afterdark, abi: APP_ABI, functionName: "order", args: [BigInt(id)] });

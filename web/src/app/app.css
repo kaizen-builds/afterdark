@@ -14,12 +14,9 @@ code { font: 400 14px/1.4 var(--mono); color: var(--blue); overflow-wrap: anywhe
 .nowallet.bad, .bad { color: var(--bad); }
 .nowallet a, .hint a, .status a { color: var(--blue); }
 .bar .nowallet { position: absolute; right: 0; top: 48px; width: min(310px, 86vw); padding: 14px 16px; background: #fff; border-radius: 12px; box-shadow: 0 16px 50px #14226e33; color: var(--ink); z-index: 5; }
-.seg { display: inline-flex; background: var(--pane); border-radius: 12px; padding: 4px; }
-.seg button { min-height: 44px; padding: 0 18px; border: 0; background: none; border-radius: 9px; cursor: pointer; font-weight: 620; font-size: 15.5px; color: var(--mute); }
-.seg button[aria-pressed="true"] { background: #fff; color: var(--ink); }
 
 .desk { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); gap: clamp(36px, 7vw, 116px); align-items: start; }
-.coins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 32px 0 16px; }
+.coins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 32px 0 0; }
 .coins button { text-align: left; padding: 13px 15px 14px; border: 0; border-radius: 10px; background: var(--card); cursor: pointer; display: grid; gap: 1px; }
 .coins button b { font-size: 19px; font-weight: 740; font-stretch: 110%; }
 .coins button span { color: var(--mute); font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -27,6 +24,10 @@ code { font: 400 14px/1.4 var(--mono); color: var(--blue); overflow-wrap: anywhe
 .coins button[aria-pressed="true"] { background: var(--blue); color: #fff; }
 .coins button[aria-pressed="true"] span { color: #dbe4ff; }
 .ticket label { display: block; margin: 26px 0 8px; font-weight: 600; }
+.level { margin-top: 26px; }
+.level label { margin-top: 0; }
+.ticket label small { font-size: 15px; font-weight: 500; color: var(--mute); margin-left: 6px; }
+.box input::placeholder { color: #8d91b5; font-weight: 600; }
 .box { display: flex; align-items: center; gap: 10px; height: 66px; padding: 0 18px; background: var(--card); border-radius: 10px; border: 2px solid transparent; }
 .box:focus-within { border-color: var(--blue); }
 .box input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: 0; font-size: 28px; font-weight: 700; font-stretch: 108%; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { firesAt, parsePrice, parseSize, units } from "../src/lib/amount.ts";
+import { NO_HIGH, NO_LOW, parsePrice, parseSize, reached, units } from "../src/lib/amount.ts";
 
 test("sizes keep every digit", () => {
   assert.deepEqual(parseSize("0.5"), { ok: true, value: 500_000n });
@@ -12,11 +12,15 @@ test("sizes keep every digit", () => {
 test("bad numbers are refused, never rounded", () => {
   for (const s of ["", "0", "abc", "-1", "1e5", "0.0000001", "99999999999999999999", ".", "1.2.3"]) assert.equal(parseSize(s).ok, false, s);
 });
-test("a stop fires at or under its price, a take-profit at or over it", () => {
-  assert.equal(firesAt("stop", 100n, 101n), false);
-  assert.equal(firesAt("stop", 100n, 100n), true);
-  assert.equal(firesAt("stop", 100n, 99n), true);
-  assert.equal(firesAt("profit", 100n, 99n), false);
-  assert.equal(firesAt("profit", 100n, 100n), true);
-  assert.equal(firesAt("profit", 100n, 101n), true);
+test("sells at or under the stop-loss, at or over the take-profit, and nowhere between", () => {
+  assert.equal(reached(100n, 200n, 150n), null);
+  assert.equal(reached(100n, 200n, 100n), "stop");
+  assert.equal(reached(100n, 200n, 99n), "stop");
+  assert.equal(reached(100n, 200n, 200n), "profit");
+  assert.equal(reached(100n, 200n, 201n), "profit");
+});
+test("an unused side never sells, and nobody can type its value", () => {
+  assert.equal(reached(NO_LOW, 200n, 1n), null);
+  assert.equal(reached(100n, NO_HIGH, NO_HIGH - 1n), null);
+  assert.equal(parsePrice("184467440737.09551615").ok, false);
 });

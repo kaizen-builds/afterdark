@@ -32,9 +32,9 @@
         },
         "afterdark": {
           "name": "Afterdark",
-          "address": "0xb8435e568dc7d6048f7f795b23bd90b16eaf9b6f",
-          "tx": "0x4cb1f1d765da2bc5e036667bfac6d507e571eb33fa7023b7cdfdace7b94584c6",
-          "block": 150248512,
+          "address": "0x77154eaedfd682b787feeab5c621368a09f28375",
+          "tx": "0x14669a33b7587f89f99a0697ca0440dd0df4cf16258dc28f29d4e23070bbf75e",
+          "block": 150256674,
           "args": [
             "0x0292fa0a1ed79399a3f23b3373899372d0ca99b1",
             "0xbD875FBC6048461f703691793049Da082CeF9e78",
@@ -45,9 +45,9 @@
         },
         "market": {
           "name": "TestMarket",
-          "address": "0xe35bd44777e8616d3692292d9645494a0d93bbaf",
-          "tx": "0xbffcbcf73a7cc6f8202083a55028f55e748928675f66b0ee57178f118a26e31b",
-          "block": 150248524,
+          "address": "0xe35c57cb36cd6cad959435dc6c1ce953a5ff4e62",
+          "tx": "0x55e69b0b9a19ed3163d5844f1c8eaa3b2fe13789dd33bc271af66aa666b8f17d",
+          "block": 150257179,
           "args": [
             "0xeD4CeC07a03ee5D897d241c80DEfEED2b2A8e953",
             "0x0292fa0a1ed79399a3f23b3373899372d0ca99b1",
@@ -59,7 +59,7 @@
       "txs": {
         "createPair": "0x09bf9c3cc5057f081e3dcfe5ab2ec5452b41a53db2f5d61229df57d620900a23",
         "firstLiquidity": "0x9e415fa341750fb16ba26fe079aeb260b1e9ac190f1ecb0cd083a9d8fbee5b2f",
-        "align": "0x8ae5fc0231a62a0a5f6b1ed205d3f0b001ad1d678a6b1c66b18f9f1b3448ca6c"
+        "align": "0xf3d1188076da0c33f00cfeb086228823bafa513febf8e67e6e0af08c33334d43"
       },
       "pair": "0xeD4CeC07a03ee5D897d241c80DEfEED2b2A8e953"
     },
@@ -90,9 +90,9 @@
         },
         "afterdark": {
           "name": "Afterdark",
-          "address": "0x44daad848449abbf977ee372001180e4ac4cc120",
-          "tx": "0x437878785f3bc4da14752eca5a2e2f14267453e425d721e3ad780fcb138dc804",
-          "block": 150248557,
+          "address": "0x238690791925aec66e5c317d37e0dcec4edda772",
+          "tx": "0xabf0899c7bb84b3a00e819289a7c2eae011c39c26c63d55051494a58ef83124f",
+          "block": 150256685,
           "args": [
             "0x71fdc87efde73c54459c2463131eca9fd0ee6f90",
             "0xbD875FBC6048461f703691793049Da082CeF9e78",
@@ -103,9 +103,9 @@
         },
         "market": {
           "name": "TestMarket",
-          "address": "0xda8606b5928683a3c5af9bbc1920cb017dff46e2",
-          "tx": "0x425e3915be79adfb3cde32fac13f6dfcb5009fecc530dcab0d4932709d9cca1d",
-          "block": 150248569,
+          "address": "0xa294f5b27de99197ee73950bf4c391879159f4cb",
+          "tx": "0x445f98c82a8d1a42fdda5c2ee33bbe42d0099ef0bb025a4af945cb5b43d766d9",
+          "block": 150257189,
           "args": [
             "0xE2fE9E4236B43a7C11bD5EaA566335cF4c05F540",
             "0x71fdc87efde73c54459c2463131eca9fd0ee6f90",
@@ -117,7 +117,7 @@
       "txs": {
         "createPair": "0xf9c2dfe5f4cee021fe44f9307610548ea1dc8a9a27d6b634ddbfccaa5b975724",
         "firstLiquidity": "0x564e86797e41c90b76e0c86e5b8eb9d38f33da5f88cb0a604f2bb474bed555a7",
-        "align": "0x60be23d7ea1b62134950f01959837c86fac38b3085be2f1bf79a7342e8e09815"
+        "align": "0x3614aa93cc8a5522537a93fb1ab5fd41cee878a550b61ba2c0fe0756085e449b"
       },
       "pair": "0xE2fE9E4236B43a7C11bD5EaA566335cF4c05F540"
     },
@@ -148,9 +148,9 @@
         },
         "afterdark": {
           "name": "Afterdark",
-          "address": "0x2dd9c1dfc887f4faf947fb1d2c24ee45ca8f64ef",
-          "tx": "0xfaa3c28a663c78ef0fce33764198f84da3b94dacc85dd6235f92df2867621ae8",
-          "block": 150248602,
+          "address": "0xbe476248a84b3247ae2042135c4f93c2593e976d",
+          "tx": "0x5d4614aa9195e2b9811016656e98692c7ab4291a8942edacb0924070bd83e19d",
+          "block": 150256695,
           "args": [
             "0x7250b60eaf8582e36caf0168a538d93bcf946c3f",
             "0xbD875FBC6048461f703691793049Da082CeF9e78",
@@ -161,9 +161,9 @@
         },
         "market": {
           "name": "TestMarket",
-          "address": "0x6cd0997e68cfe011b87b46f99a08eb7201d95907",
-          "tx": "0x976b5d9b9634415f9073e7d83ce4963283526cdde4dae6c29ef18c952a24e20e",
-          "block": 150248614,
+          "address": "0x22ecefd81b44d43440fd4262580bc390377e0bb7",
+          "tx": "0x4a548a28c3a32a50eaa8c263deae6cdc800ac5344e2319f8eaa46b6ec5b3fcbd",
+          "block": 150257199,
           "args": [
             "0x0F31f21898943ffAAc8D067d0E75837B57D77C87",
             "0x7250b60eaf8582e36caf0168a538d93bcf946c3f",
@@ -175,7 +175,7 @@
       "txs": {
         "createPair": "0xb2911a3f3177555975186834c1967b5a3c7c2f409458eed27d92bb5669971d5a",
         "firstLiquidity": "0x0bdce77947c6920033fcc4a9bf0b065c63a0271d529998f9d08d8bf3469ed079",
-        "align": "0xff3cc565aee577f9a2b75bc3df27f34ca10b24a00de8310116867f4ef770ee97"
+        "align": "0x7e56a1d7a919fc27e6a98879b9bacd45306f18c6911aa8d3f6649d61be6b1de1"
       },
       "pair": "0x0F31f21898943ffAAc8D067d0E75837B57D77C87"
     }
