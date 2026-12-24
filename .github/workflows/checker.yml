@@ -1,12 +1,12 @@
 # The automatic checker. Each run looks every half minute for 25 minutes: it compares
 # the waiting orders with Chainlink's price and sells the ones that were reached.
-# Runs queue behind each other. GitHub may start one late.
+# It is planned twice an hour. Runs queue behind each other, and GitHub may start one late or skip it.
 # It needs one repository secret, CHECKER_KEY: the key of a wallet that holds only
 # a little test BNB. That wallet has no special rights on the contracts.
 name: checker
 on:
   schedule:
-    - cron: "3-58/5 * * * *"
+    - cron: "13,43 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
