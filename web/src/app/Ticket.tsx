@@ -7,7 +7,8 @@ import { bare, NO_HIGH, NO_LOW, parsePrice, pretty, parseSize, reached, units } 
 import { follow, quote, signed } from "../lib/chart";
 import type { Span } from "../lib/ticker";
 import { away, MOST, SIZE, START, takeDraft, tidy } from "../lib/draft";
-import { Ago, ConnectButton, retry, Status, SwitchButton, Tick, Tx, useAction, useCandles, useMe, useRead, ZamaBusy, useRefresh, useSend, useTicks } from "./use";
+import { keep, kept } from "../lib/purse";
+import { Ago, carry, ConnectButton, retry, Status, SwitchButton, Tick, Tx, useAction, useCandles, useMe, useRead, ZamaBusy, useRefresh, useSend, useTicks } from "./use";
 import { Chart } from "./Chart";
 
 /** Free test coins per tap, in whole coins. */
@@ -52,23 +53,9 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
       return { handle, allowed };
     },
   });
-  const [held, setHeld] = useState<{ handle: string; value: bigint } | null>(null);
-  const known = wallet.data && (BigInt(wallet.data.handle) === 0n ? 0n : held?.handle === wallet.data.handle ? held.value : null);
-
-  // What the wallet holds at the least, worked out without asking Zama to open the balance.
-  const [least, setLeast] = useState<{ handle: string; value: bigint } | null>(null);
-  const sure = wallet.data && least?.handle === wallet.data.handle ? least.value : 0n;
-  /** The balance changed by an amount we know. Remember it under its new encrypted value. */
-  const moved = async (from: string, exact: bigint | null, atLeast: bigint) => {
-    const next = await retry(async () => {
-      const h = await client.readContract({ address: coin.shielded, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [me!] });
-      if (h === from) throw new Error("not yet");
-      return h;
-    }, 8, 1000).catch(() => null);
-    if (next && exact !== null) setHeld({ handle: next, value: exact });
-    else if (next) setLeast({ handle: next, value: atLeast });
-    return next ?? from;
-  };
+  // What this browser already knows of the balance: the exact amount, or the least it can be.
+  const mem = wallet.data && me ? kept(me, sym, wallet.data.handle) : null, sure = mem?.value ?? 0n;
+  const known = wallet.data && (BigInt(wallet.data.handle) === 0n ? 0n : mem?.exact ? mem.value : null);
 
   const s = parseSize(size);
   // An empty box means "not set". It is still sent, encrypted, as a price that never sells.
@@ -89,6 +76,13 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   async function hide() {
     if (!s.ok || !lo.ok || !hi.ok || problem || !me || !wallet.data) return;
     await a.run("Reading your wallet", async (say) => {
+      // Encrypting takes the longest, so it starts now and runs while you confirm the other steps.
+      let ready = false;
+      const sealed = retry(() => sdk.encrypt({
+        values: [{ value: s.value, type: "euint64" }, { value: lo.value, type: "euint64" }, { value: hi.value, type: "euint64" }],
+        contractAddress: coin.afterdark, userAddress: me,
+      }), 3, 2500).finally(() => { ready = true; });
+      sealed.catch(() => {}); // reported below, where it is awaited
       let have = known ?? null;
       let handle: string = wallet.data!.handle, floor = sure;
       if (have === null && floor < s.value) {
@@ -96,29 +90,26 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         // Free test coins are quicker than a long wait: after them we know the wallet holds at least that many.
         have = await read([{ handle: wallet.data!.handle, at: coin.shielded }], say, s.value <= free ? 20_000 : undefined)
           .then((v) => v[0] as bigint, (e: unknown) => { if (e instanceof ZamaBusy && s.value <= free) return null; throw e; });
-        if (have !== null) setHeld({ handle, value: have });
+        if (have !== null) keep(me, sym, { handle, value: have, exact: true });
       }
       if (have === null ? floor < s.value : have < s.value) {
         if (have !== null && have + free < s.value) throw new Error(`You hold ${units(have)} ${sym}. Lower the amount, or get more test ${sym} below.`);
         say(`${have === null ? "Zama is busy, so we skip the wait. " : ""}Getting ${FREE[sym]} free test ${sym}. Confirm in your wallet`);
         await send({ address: coin.market, abi: MARKET_ABI, functionName: "faucet", args: [FREE[sym] * 10n ** 18n] });
         if (have !== null) have += free; else floor += free;
-        handle = await moved(handle, have, floor);
+        handle = await carry(me, coin, handle, have ?? floor, have !== null);
       }
       if (!wallet.data!.allowed) {
         say("Allow Afterdark to lock your coins. Confirm in your wallet");
         await send({ address: coin.shielded, abi: TOKEN_ABI, functionName: "setOperator", args: [coin.afterdark, Math.floor(Date.now() / 1000) + MONTH] });
       }
-      say("Encrypting in your browser. A few seconds");
-      const e = await retry(() => sdk.encrypt({
-        values: [{ value: s.value, type: "euint64" }, { value: lo.value, type: "euint64" }, { value: hi.value, type: "euint64" }],
-        contractAddress: coin.afterdark, userAddress: me,
-      }), 3, 2500);
+      if (!ready) say("Encrypting in your browser. A few seconds");
+      const e = await sealed;
       say("Placing your order. Confirm in your wallet");
       const [amount, encLow, encHigh] = e.encryptedValues;
       const r = await send({ address: coin.afterdark, abi: APP_ABI, functionName: "place", args: [amount, encLow, encHigh, e.inputProof] });
       setDone(r.transactionHash);
-      await moved(handle, have === null ? null : have - s.value, floor - s.value);
+      await carry(me, coin, handle, (have ?? floor) - s.value, have !== null);
       await refresh();
       return <>Order placed. Its prices and amount are encrypted. There is nothing more to press: it sells when a check finds the price at one of them. <a href="#/orders">See or cancel it under My orders</a>, or <Tx hash={r.transactionHash}>see it on BscScan</Tx>.</>;
     });
@@ -126,7 +117,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   }
   const more = () => a.run(`Getting ${FREE[sym]} free test ${sym}. Confirm in your wallet`, async () => {
     await send({ address: coin.market, abi: MARKET_ABI, functionName: "faucet", args: [FREE[sym] * 10n ** 18n] });
-    await moved(wallet.data!.handle, typeof known === "bigint" ? known + free : null, sure + free);
+    await carry(me!, coin, wallet.data!.handle, (known ?? sure) + free, typeof known === "bigint");
     await refresh();
     return `${FREE[sym]} test ${sym} added to your private balance.`;
   });

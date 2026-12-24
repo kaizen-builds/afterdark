@@ -4,6 +4,7 @@ import { useConnect, useConnection, useConnectors, useDisconnect, type Connector
 import { renderSVG } from "uqr";
 import { short } from "../lib/chain";
 import { explain } from "../lib/errors";
+import { forget } from "../lib/purse";
 import { metaMaskApp, onPhone } from "./config";
 
 const opener = { current: () => {} };
@@ -105,7 +106,7 @@ function Mine({ address, name, icon, close }: { address: string; name: string | 
   const { disconnect } = useDisconnect(), { status } = useConnection();
   const [copied, setCopied] = useState(false), [leaving, setLeaving] = useState(false);
   // Just after a page load wagmi is still restoring the wallet, and drops a disconnect. So we wait for it.
-  useEffect(() => { if (leaving && status === "connected") { disconnect(); close(); } }, [leaving, status]);
+  useEffect(() => { if (leaving && status === "connected") { forget(); disconnect(); close(); } }, [leaving, status]);
   const copy = () => navigator.clipboard.writeText(address).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => undefined);
   return (
     <div className="pair">

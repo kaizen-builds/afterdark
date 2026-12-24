@@ -4,10 +4,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { useConnection, useSwitchChain, useWriteContract } from "wagmi";
 import type { Address, Hex } from "viem";
-import { ago, CHAIN, client, COINS, CUSD, EXPLORER, readCount, readHistory, readOrder, readPrice, APP_ABI, SYMBOLS, usd, type Coin, type Order, type Price, type Sym } from "../lib/chain";
+import { ago, CHAIN, client, COINS, CUSD, EXPLORER, readCount, readHistory, readOrder, readPrice, APP_ABI, SYMBOLS, TOKEN_ABI, usd, type Coin, type Order, type Price, type Sym } from "../lib/chain";
 import { candles, edge, lastDay } from "../lib/chart";
 import { readCandles, watchTicks, type Span, type Ticks } from "../lib/ticker";
 import { explain } from "../lib/errors";
+import { keep } from "../lib/purse";
 import { openWallets } from "./Wallets";
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -62,6 +63,13 @@ export function useSend() {
 }
 
 const READABLE: Address[] = [...SYMBOLS.flatMap((s) => [COINS[s].afterdark, COINS[s].shielded]), CUSD];
+export const balanceOf = (me: Address, coin: Coin) => client.readContract({ address: coin.shielded, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [me] });
+/** The balance changed by an amount we know. Remember it under its new encrypted value, once the chain shows it. */
+export async function carry(me: Address, coin: Coin, from: string, value: bigint, exact: boolean) {
+  const next = await retry(async () => { const h = await balanceOf(me, coin); if (h === from) throw new Error("not yet"); return h; }, 8, 1000).catch(() => null);
+  if (next) keep(me, coin.sym, { handle: next, value, exact });
+  return next ?? from;
+}
 export class ZamaBusy extends Error {
   constructor() { super("Zama has not opened your private numbers yet. Its test network is busy. Your coins are safe. Try again later."); }
 }

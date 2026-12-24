@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bare, NO_HIGH, NO_LOW, parsePrice, parseSize, pretty, reached, units } from "../src/lib/amount.ts";
+import { forget, keep, kept } from "../src/lib/purse.ts";
 
 test("sizes keep every digit", () => {
   assert.deepEqual(parseSize("0.5"), { ok: true, value: 500_000n });
@@ -55,4 +56,14 @@ test("errors come out as one plain sentence", async () => {
   assert.equal(explain(wrapped), "You said no in your wallet. Nothing was sent.");
   assert.match(explain(new TypeError("Failed to fetch")), /network did not answer/);
   assert.match(explain(new Error("Transport request timed out")), /look at your orders before you try again/);
+});
+
+test("the browser remembers a balance only for the encrypted value it belongs to", () => {
+  const me = "0xAbC0000000000000000000000000000000000001";
+  keep(me, "BTC", { handle: "0x01", value: 500_000n, exact: false });
+  assert.deepEqual(kept(me.toLowerCase(), "BTC", "0x01"), { handle: "0x01", value: 500_000n, exact: false });
+  assert.equal(kept(me, "BTC", "0x02"), null);
+  assert.equal(kept(me, "ETH", "0x01"), null);
+  forget();
+  assert.equal(kept(me, "BTC", "0x01"), null);
 });

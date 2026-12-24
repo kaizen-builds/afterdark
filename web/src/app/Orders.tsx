@@ -7,7 +7,8 @@ import { APP_ABI, client, COINS, CUSD, MARKET_ABI, MAX_PRICE_AGE, PRICE_ABI, sho
 import { NO_HIGH, NO_LOW, units } from "../lib/amount";
 import { explain } from "../lib/errors";
 import { signedPrice, type Signed } from "../lib/live";
-import { Ago, ConnectButton, retry, Status, SwitchButton, Tx, useAction, useMe, useMyOrders, useRead, useRefresh, useSend, useStreet } from "./use";
+import { kept } from "../lib/purse";
+import { Ago, balanceOf, carry, ConnectButton, retry, Status, SwitchButton, Tx, useAction, useMe, useMyOrders, useRead, useRefresh, useSend, useStreet } from "./use";
 
 type Prices = Record<Sym, Price> | undefined;
 type Secret = { amount: bigint; low: bigint; high: bigint };
@@ -48,11 +49,17 @@ function useCheck() {
 
 function Row({ o, now, mine, secret, stay }: { stay: () => void; o: Order; now: Price | undefined; mine: boolean; secret?: Secret | undefined }) {
   const a = useAction(), check = useCheck(), send = useSend(), refresh = useRefresh();
-  const { connected, wrong } = useMe();
+  const { me, connected, wrong } = useMe();
   const coin = COINS[o.coin], same = !!now && o.state === "Waiting" && Number(o.roundId) >= now.at;
   const stale = !!now && Date.now() / 1000 - now.at > MAX_PRICE_AGE;
-  const act = (label: string, address: `0x${string}`, abi: readonly unknown[], functionName: string, args: readonly unknown[], done: string) =>
-    a.run(`${label}. Confirm in your wallet`, async () => { await send({ address, abi, functionName, args }); await refresh(); return done; });
+  const act = (label: string, address: `0x${string}`, abi: readonly unknown[], functionName: string, args: readonly unknown[], done: string, then?: () => Promise<void>) =>
+    a.run(`${label}. Confirm in your wallet`, async () => { await send({ address, abi, functionName, args }); await then?.(); await refresh(); return done; });
+  const cancel = async () => {
+    const from = me && await balanceOf(me, coin).catch(() => null), had = me && from ? kept(me, o.coin, from) : null;
+    const back = o.state === "Waiting" && secret ? secret.amount : null, least = (had?.value ?? 0n) + (back ?? 0n);
+    await act("Cancelling the order", coin.afterdark, APP_ABI, "close", [BigInt(o.id)], "Cancelled. Your test coins are back in your private balance.",
+      async () => { if (me && from && least > 0n) await carry(me, coin, from, least, !!had?.exact && back !== null); });
+  };
   const live = o.state === "Waiting" || o.state === "Checking" || o.state === "Unsold";
   const open = o.state === "Waiting" || o.state === "Checking", ask = o.state === "Checking" ? "Finish the check" : "Check price";
   const empty = secret && secret.amount === 0n && live;
@@ -70,7 +77,7 @@ function Row({ o, now, mine, secret, stay }: { stay: () => void; o: Order; now: 
         {live && connected && !wrong && <>
           {o.state !== "Unsold" && <button type="button" className="btn sm" disabled={!!a.busy || same || (stale && o.state === "Waiting")} title={same ? "Already checked at this price" : undefined} onClick={() => void a.run("Starting", (say) => check(o, say))}>{ask}</button>}
           {o.state === "Unsold" && <button type="button" className="btn sm" disabled={!!a.busy} onClick={() => void act("Trying the sale again", coin.market, MARKET_ABI, "alignAndSell", [coin.afterdark, BigInt(o.id)], "Done. The state above is up to date.")}>Try the sale again</button>}
-          {mine && o.state !== "Checking" && <button type="button" className="btn sm" disabled={!!a.busy} aria-label="Cancel order" onClick={() => void act("Cancelling the order", coin.afterdark, APP_ABI, "close", [BigInt(o.id)], "Cancelled. Your test coins are back in your private balance.")}>Cancel</button>}
+          {mine && o.state !== "Checking" && <button type="button" className="btn sm" disabled={!!a.busy} aria-label="Cancel order" onClick={() => void cancel()}>Cancel</button>}
         </>}
         {open && <small className="fee">{connected && !wrong ? "A check costs a little test BNB" : "Checking needs a wallet and a little test BNB for the fee"}</small>}
       </div>
