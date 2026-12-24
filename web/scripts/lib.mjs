@@ -25,13 +25,30 @@ export const MAX_PRICE_AGE = 10800n;
 export const STATES = ["None", "Waiting", "Checking", "Unsold", "Sold", "Closed"];
 export const art = (file, name) => JSON.parse(fs.readFileSync(path.join(ROOT, `contracts/artifacts/contracts/${file}.sol/${name}.json`), "utf8"));
 export const FEED_ABI = parseAbi(["function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)"]);
+/** Just what the checker needs, so it can run without compiling the contracts. */
+export const APP_ABI = parseAbi([
+  "struct Order { address owner; uint8 state; uint80 roundId; uint64 price; uint64 size; uint256 proceeds; bytes32 amount; bytes32 low; bytes32 high; bytes32 request; }",
+  "function order(uint256 id) view returns (Order)",
+  "function count() view returns (uint256)",
+  "function check(uint256[] ids)",
+  "function resolveNotYet(uint256[] ids, bytes proof)",
+  "event Checked(uint256 indexed id, uint80 roundId, uint64 price, bytes32 request)",
+  "event Sold(uint256 indexed id, uint256 proceeds)",
+  "error AlreadyChecked(uint256 id, uint80 roundId)",
+  "error StalePrice(uint256 updatedAt)",
+  "error WrongState(uint256 id)",
+]);
+export const MARKET_ABI = parseAbi([
+  "function alignAndResolve(address app, uint256 id, uint64 answer, bytes proof)",
+  "function alignAndSell(address app, uint256 id)",
+]);
 export const pub = createPublicClient({ chain: bscTestnet, transport: http(RPC, { retryCount: 5 }), pollingInterval: 300 });
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function retry(fn, tries = 8, ms = 1500) {
   for (let t = 1; ; t++) try { return await fn(); } catch (e) { if (t >= tries) throw e; await sleep(ms); }
 }
-export function wallet(file) {
-  const key = fs.readFileSync(file, "utf8").trim();
+export function wallet(file, value) {
+  const key = (value || fs.readFileSync(file, "utf8")).trim();
   const account = privateKeyToAccount(key.startsWith("0x") ? key : `0x${key}`);
   const walletClient = createWalletClient({ account, chain: bscTestnet, transport: http(RPC, { retryCount: 5 }) });
   const chain = { ...fheBscTestnet, network: RPC };

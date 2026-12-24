@@ -9,7 +9,7 @@
     "viem": "2.58.4",
     "wagmi": "3.7.1"
   },
-  "description": "Afterdark: a stop-loss nobody can see, with Zama FHE (BNB Chain testnet)",
+  "description": "Afterdark: a hidden stop-loss and take-profit, with Zama FHE (BNB Chain testnet)",
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
@@ -24,6 +24,7 @@
   "name": "afterdark-web",
   "private": true,
   "scripts": {
+    "checker": "node scripts/checker.mjs",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "preview": "vite preview",
