@@ -17,7 +17,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <a class="logo" href="/" aria-label="Afterdark home"><span class="pane" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Afterdark</a>
-  <nav aria-label="Main"><a href="#find">Try it</a><a href="#street">What others see</a><a href="#dark">Limits</a><a href="#proof">Proof</a></nav>
+  <nav aria-label="Main"><a href="/app/#/hide">Hide a stop</a><a href="/app/#/orders">My orders</a><a href="/app/#/street">The street</a><a href="#how">How it works</a></nav>
   <a class="btn lamp sm" href="/app/">Open the app</a>
 </header>
 
@@ -29,15 +29,14 @@
     <p>On a public market, your stop is a lit window. Anyone can look in, and push the price until it breaks. Afterdark turns the light off.</p>
     <div class="acts"><a class="btn lamp" href="/app/">Hide a stop</a><a class="btn ghost" href="#find">Try to find one</a></div>
   </div>
+  <aside class="live" id="live" aria-label="Live orders on testnet">
+    <h2>Live orders <a href="/app/#/street">See them all</a></h2>
+    <ul id="rows">
+      <li data-coin="BTC"></li><li data-coin="BNB"></li><li data-coin="ETH"></li>
+    </ul>
+    <p id="fresh">Reading BNB Chain testnet…</p>
+  </aside>
   <div class="tip" id="tip" role="status"><b></b><span></span></div>
-</section>
-
-<section class="strip" aria-label="Live on testnet">
-  <div data-price="BTC"><span>BTC</span><b>…</b></div>
-  <div data-price="BNB"><span>BNB</span><b>…</b></div>
-  <div data-price="ETH"><span>ETH</span><b>…</b></div>
-  <div><span>Test orders so far</span><b id="count">…</b></div>
-  <p id="fresh">Chainlink prices on BNB Chain testnet</p>
 </section>
 
 <section class="find" id="find">
@@ -51,20 +50,6 @@
     <p class="small">An illustration built around the live Bitcoin price. The orders in it are made up.</p>
   </div>
   <div class="tower" id="tower" aria-label="A building where each floor is a price"></div>
-</section>
-
-<section class="street" id="street">
-  <h2>One real order, seen from both sides.</h2>
-  <p class="lead">This order is on BNB Chain testnet. The right column is read from the contract as you look at it.</p>
-  <div class="two">
-    <table class="inside"><caption>Its owner sees</caption><tbody>
-      <tr><th>Fire at</th><td id="o-trigger"></td></tr><tr><th>Sell</th><td id="o-size"></td></tr><tr><th>Type</th><td>Stop-loss</td></tr>
-    </tbody></table>
-    <table class="outside"><caption>Everyone else sees</caption><tbody>
-      <tr><th>Fire at</th><td><code id="s-trigger">…</code></td></tr><tr><th>Sell</th><td><code id="s-size">…</code></td></tr><tr><th>Type</th><td><code id="s-side">…</code></td></tr>
-    </tbody></table>
-  </div>
-  <p class="small" id="s-note"></p>
 </section>
 
 <section class="how" id="how">

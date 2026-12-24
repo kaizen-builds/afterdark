@@ -1,7 +1,7 @@
 import "./site.css";
 import { City, type Room } from "./city";
 import { Tower } from "./tower";
-import { ago, COINS, EXPLORER, readCount, readOrder, readPrice, SYMBOLS, usd } from "../lib/chain";
+import { COINS, EXPLORER, readCount, readOrder, readPrice, short, SYMBOLS, usd, type StateName, type Sym } from "../lib/chain";
 import btc from "../../../contracts/deployments/order-run-btc.json";
 import bnb from "../../../contracts/deployments/order-run-bnb.json";
 import eth from "../../../contracts/deployments/order-run-eth.json";
@@ -39,9 +39,11 @@ function show(room: Room | null, tour = false) {
 }
 let idle = 0, turn = 0;
 function tour() {
-  const sights = city.sights();
+  const card = $("#live").getBoundingClientRect(), box = canvas.getBoundingClientRect();
+  const clear = (r: Room) => r.x < card.left - box.left - 130 || r.y - 90 > card.bottom - box.top || r.x > card.right - box.left + 130;
+  const sights = city.sights().filter(clear);
   const dark = turn % 2 === 1;
-  if (dark && city.yours) show(city.yours, true);
+  if (dark && city.yours && clear(city.yours)) show(city.yours, true);
   else if (sights.length) show(sights[(turn * 7) % sights.length]!);
   turn++;
   idle = window.setTimeout(tour, 3400);
@@ -68,28 +70,35 @@ const tower = new Tower({
 });
 tower.price(btcUsd);
 
-// ------------------------------------------------------- one order, two sides
-const fire = btc.steps["place, stop above the price"];
-$("#o-trigger").textContent = usd(btc.steps.price.usd * 1.04);
-$("#o-size").textContent = "0.5 BTC";
-void readOrder(COINS.BTC, fire.id).then((o) => {
-  $("#s-trigger").textContent = o.trigger;
-  $("#s-size").textContent = o.amount;
-  $("#s-side").textContent = o.below;
-  const a = document.createElement("a");
-  a.href = `${EXPLORER}/address/${COINS.BTC.afterdark}`;
-  a.textContent = "Look it up on BscScan";
-  $("#s-note").append(o.state === "Sold"
-    ? `Order ${o.id} has since sold, so its size is public now. Its exact price is still encrypted. We can show it on the left because it is our own test order, set above the market so it would fire at once. ` : `Order ${o.id}. `, a, ".");
-}).catch(() => { for (const id of ["#s-trigger", "#s-size", "#s-side"]) $(id).textContent = "The network did not answer. Reload to try again."; });
-
-// --------------------------------------------------------------------- live
-void Promise.all(SYMBOLS.map(async (s) => {
-  const p = await readPrice(COINS[s]);
-  $(`[data-price="${s}"] b`).textContent = usd(p.usd);
-  if (s === "BTC") { btcUsd = p.usd; tower.price(btcUsd); $("#fresh").textContent = `Chainlink on BNB Chain testnet, Bitcoin updated ${ago(p.at)}`; }
-})).catch(() => { $("#fresh").textContent = "The network did not answer. Prices will be back on reload."; });
-void Promise.all(SYMBOLS.map((s) => readCount(COINS[s]))).then((n) => { $("#count").textContent = String(n.reduce((a, b) => a + b, 0)); }).catch(() => undefined);
+// ------------------------------------------------------------- the live card
+const rows = SYMBOLS.map((s) => ({ s, li: $(`[data-coin="${s}"]`) }));
+for (const { s, li } of rows) li.innerHTML = `<div class="r1"><b>${s}</b><span class="px">…</span><em></em></div><dl><div><dt>Fires at</dt><dd><code>…</code></dd></div><div><dt>Size</dt><dd><code>…</code></dd></div></dl>`;
+const WORD: Record<StateName, string> = { None: "", Waiting: "Waiting", Checking: "Being checked", Unsold: "Fired", Sold: "Sold", Closed: "Taken back" };
+/** The newest order still waiting, or the newest one if none is. */
+async function newest(s: Sym) {
+  const n = await readCount(COINS[s]);
+  const last = await Promise.all(Array.from({ length: Math.min(4, n) }, (_, i) => readOrder(COINS[s], n - 1 - i)));
+  return { n, order: last.find((o) => o.state === "Waiting") ?? last[0] };
+}
+async function refresh() {
+  const got = await Promise.all(rows.map(async ({ s, li }) => {
+    const [p, { n, order: o }] = await Promise.all([readPrice(COINS[s]), newest(s)]);
+    li.querySelector(".px")!.textContent = usd(p.usd);
+    if (s === "BTC") { btcUsd = p.usd; tower.price(btcUsd); }
+    if (o) {
+      li.classList.toggle("on", o.state === "Sold" || o.state === "Unsold");
+      li.querySelector("em")!.textContent = WORD[o.state];
+      const [at, size] = li.querySelectorAll("dd");
+      at!.innerHTML = `<code>${short(o.trigger, 8, 4)}</code>`;
+      size!.innerHTML = o.size > 0n ? `${Number(o.size) / 1e6} ${s}` : `<code>${short(o.amount, 8, 4)}</code>`;
+    }
+    return n;
+  }));
+  $("#fresh").textContent = `Read live from BNB Chain testnet. ${got.reduce((a, b) => a + b, 0)} test orders so far.`;
+}
+const live = () => refresh().catch(() => { $("#fresh").textContent = "The network did not answer. Trying again soon."; });
+void live();
+setInterval(() => { if (!document.hidden) void live(); }, 30_000);
 
 // -------------------------------------------------------------------- proof
 const tx = (hash: string, label: string) => `<a href="${EXPLORER}/tx/${hash}">${label}</a>`;

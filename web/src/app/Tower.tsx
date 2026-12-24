@@ -29,7 +29,7 @@ export function Tower(p: { usdNow: number | undefined; pct: number; kind: Kind; 
         ))}
       </div>
       <p className="says">{street
-        ? <>An address placed a {p.sym} order. The price, the size and the type are <strong>encrypted</strong>. That is all.</>
+        ? <>An address placed {p.sym === "ETH" ? "an" : "a"} {p.sym} order. The price, the size and the type are <strong>encrypted</strong>. That is all.</>
         : <>{p.kind === "stop" ? "Stop-loss" : "Take-profit"}: sell <strong>{p.size} {p.sym}</strong> at <strong>{p.price}</strong>.{p.fresh && <> Chainlink's last price: {p.fresh}.</>}</>}</p>
     </section>
   );
