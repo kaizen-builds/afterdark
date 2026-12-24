@@ -102,14 +102,16 @@ function Choose() {
 }
 
 function Mine({ address, name, icon, close }: { address: string; name: string | undefined; icon: string | undefined; close: () => void }) {
-  const { disconnect } = useDisconnect();
-  const [copied, setCopied] = useState(false);
+  const { disconnect } = useDisconnect(), { status } = useConnection();
+  const [copied, setCopied] = useState(false), [leaving, setLeaving] = useState(false);
+  // Just after a page load wagmi is still restoring the wallet, and drops a disconnect. So we wait for it.
+  useEffect(() => { if (leaving && status === "connected") { disconnect(); close(); } }, [leaving, status]);
   const copy = () => navigator.clipboard.writeText(address).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => undefined);
   return (
     <div className="pair">
       <p className="who">{icon && <img src={icon.trim()} alt="" width="32" height="32" />}<span><b className="num">{short(address)}</b><small>{name === "Injected" ? "Browser wallet" : name}</small></span></p>
       <button type="button" className="btn" onClick={() => void copy()}>{copied ? "Copied" : "Copy address"}</button>
-      <button type="button" className="btn" onClick={() => { disconnect(); close(); }}>Disconnect</button>
+      <button type="button" className="btn" disabled={leaving} onClick={() => setLeaving(true)}>{leaving ? "Disconnecting" : "Disconnect"}</button>
     </div>
   );
 }
