@@ -24,6 +24,12 @@ test("a comma for decimals is never read as thousands", () => {
 test("bad numbers are refused, never rounded", () => {
   for (const s of ["", "0", "abc", "-1", "1e5", "0.0000001", "99999999999999999999", ".", "1.2.3"]) assert.equal(parseSize(s).ok, false, s);
 });
+test("errors about a price show a price", () => {
+  for (const t of ["abc", "4,5750.1"]) {
+    const p = parsePrice(t), q = parseSize(t);
+    assert.ok(!p.ok && p.error.includes("45700") && !p.error.includes("0.5.") && !q.ok && q.error.includes("0.5"));
+  }
+});
 test("sells at or under the stop-loss, at or over the take-profit, and nowhere between", () => {
   assert.equal(reached(100n, 200n, 150n), null);
   assert.equal(reached(100n, 200n, 100n), "stop");

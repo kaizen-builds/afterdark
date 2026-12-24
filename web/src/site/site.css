@@ -45,10 +45,10 @@ h3 { font-weight: 680; letter-spacing: -.01em; }
 .slip dd { font-size: 23px; font-weight: 600; letter-spacing: -.02em; }
 .slip .high dt::before, .slip .low dt::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; background: var(--up); }
 .slip .low dt::before { background: var(--down); }
-.slip p { font-size: 14.5px; color: var(--mute); min-height: 4.5em; }
+.slip p { padding-bottom: 14px; font-size: 14.5px; color: var(--mute); min-height: 4.5em; }
 .slip .btn { margin-top: auto; }
 .everyone .slip dd { width: max-content; margin-top: 3px; padding: 0 10px; background: var(--ink); color: #fff; font-size: 19px; }
-.src { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 32px; margin-top: 14px; color: var(--mute); font-size: 14.5px; }
+.src { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 32px; margin-top: 14px; color: var(--mute); font-size: 14.5px; }
 .src b { color: var(--ink); font-weight: 620; }
 
 .leak, .how, .rules, .live, .faq { padding: clamp(88px, 10vw, 150px) var(--in) 0; }
@@ -106,6 +106,7 @@ thead th { padding: 0 20px 11px 0; border-color: var(--ink); font-size: 14.5px; 
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary::after { content: ""; flex: none; width: 15px; height: 15px; background: linear-gradient(currentColor, currentColor) center / 15px 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 15px no-repeat; }
 .faq details[open] summary::after { background: linear-gradient(currentColor, currentColor) center / 15px 2px no-repeat; }
+.faq details ol { color: var(--mute); max-width: 40em; margin: -14px 0 24px; padding-left: 1.3em; list-style: decimal; display: grid; gap: 6px; }
 .faq details p { color: var(--mute); max-width: 40em; padding-bottom: 24px; }
 
 .end { padding: clamp(80px, 8vw, 124px) var(--in) 0; background: var(--ink); color: #fff; }

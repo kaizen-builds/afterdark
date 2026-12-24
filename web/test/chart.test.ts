@@ -3,7 +3,7 @@ import { test } from "node:test";
 import nodes from "../../contracts/deployments/chainlink-nodes.json" with { type: "json" };
 import { readKlines, readTicks } from "../src/lib/ticker.ts";
 import { signedAt, type Signed } from "../src/lib/live.ts";
-import { candles, DAY, edge, follow, lastDay, quote, range, signed, ticks } from "../src/lib/chart.ts";
+import { candles, DAY, edge, follow, lastDay, quote, range, signed, spread, ticks } from "../src/lib/chart.ts";
 
 const now = 1_000_000;
 test("only the last 24 hours, starting from the price that was in force", () => {
@@ -61,4 +61,12 @@ test("Binance candles are read in the right order, and the last one follows the 
   assert.deepEqual(follow(bars, undefined), bars);
   const hour = range([{ at: 1, usd: 100 }], [97, 104], 0.004, 0.012);
   assert.ok(hour.lo > 99 && hour.hi < 101, "an hour is zoomed in, so far lines stay off it");
+});
+test("labels that would overlap move apart, and the others stay where they are", () => {
+  assert.deepEqual(spread([50, 200], 44, 20, 300), [50, 200]);
+  assert.deepEqual(spread([100, 100], 44, 20, 300), [78, 122]);
+  assert.deepEqual(spread([110, 100], 44, 20, 300), [127, 83], "the higher price stays on top, also when they crossed");
+  assert.deepEqual(spread([20, 22, 25], 25, 20, 300), [20, 45, 70], "never off the top");
+  assert.deepEqual(spread([300, 299], 44, 20, 300), [300, 256], "never off the bottom");
+  assert.deepEqual(spread([], 44, 20, 300), []);
 });

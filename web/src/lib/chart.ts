@@ -46,6 +46,22 @@ export function ticks(lo: number, hi: number): number[] {
   return out;
 }
 
+/** Moves labels apart until each has `gap` to the next, as close as possible to where they belong. */
+export function spread(at: number[], gap: number, min: number, max: number): number[] {
+  const order = at.map((_, i) => i).sort((a, b) => at[a]! - at[b]! || a - b);
+  const groups: { sum: number; n: number }[] = [];
+  order.forEach((i, k) => {
+    groups.push({ sum: at[i]! - k * gap, n: 1 });
+    for (let g = groups.length - 1; g > 0 && groups[g]!.sum / groups[g]!.n < groups[g - 1]!.sum / groups[g - 1]!.n; g--) {
+      const last = groups.pop()!;
+      groups[g - 1]!.sum += last.sum; groups[g - 1]!.n += last.n;
+    }
+  });
+  const flat = groups.flatMap((g) => Array<number>(g.n).fill(g.sum / g.n)), out: number[] = [];
+  order.forEach((i, k) => { out[i] = Math.max(min, Math.min(max - (at.length - 1) * gap, flat[k]!)) + k * gap; });
+  return out;
+}
+
 /** The last candle follows the price as it moves. */
 export function follow(bars: Candle[], now: number | undefined): Candle[] {
   const last = bars.at(-1);

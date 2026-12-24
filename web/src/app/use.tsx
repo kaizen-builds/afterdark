@@ -51,7 +51,11 @@ export function useSend() {
   return useCallback(async (call: { address: Address; abi: readonly unknown[]; functionName: string; args: readonly unknown[] }) => {
     const hash = await writeContractAsync({ ...call, chainId: CHAIN.id } as Parameters<typeof writeContractAsync>[0]);
     const r = await client.waitForTransactionReceipt({ hash, timeout: 120_000 });
-    if (r.status !== "success") throw new Error("The transaction failed on chain. Nothing was changed.");
+    if (r.status !== "success") {
+      // Usually someone else, often our checker, did the same step a moment earlier. Ask the chain for the reason.
+      await client.simulateContract({ ...call, abi: [...call.abi, ...APP_ABI.filter((x) => x.type === "error")], account: r.from, blockNumber: r.blockNumber } as Parameters<typeof client.simulateContract>[0]);
+      throw new Error("The transaction failed on chain. Nothing was changed.");
+    }
     return r;
   }, [writeContractAsync]);
 }

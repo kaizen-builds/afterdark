@@ -28,8 +28,8 @@ export function App() {
     <>
       <header className="bar">
         <a className="logo" href="/"><img src="/logo.svg" alt="Afterdark" width="161" height="25" /></a>
-        <nav aria-label="Main"><a href="#/new">Trade</a><a href="#/orders">Orders{live > 0 && <small>{live}</small>}</a><a href="/#faq">Questions</a></nav>
-        <span className="net">BNB Chain testnet</span>
+        <nav aria-label="Main"><a href="#/new">New order</a><a href="#/orders">Orders{live > 0 && <small>{live}</small>}</a><a href="/#faq">Questions</a></nav>
+        <span className="net">BNB Chain testnet, test money</span>
         {connected && me
           ? <button type="button" className="btn sm" title="Your wallet" onClick={openWallets}>{short(me)}</button>
           : <ConnectButton className="btn main sm" label="Connect" />}
@@ -37,7 +37,7 @@ export function App() {
       <main><Desk prices={prices}><Book prices={prices} view={view ?? (connected ? "mine" : "all")} setView={setView} /></Desk></main>
       <WalletWindow />
       <footer>
-        <p>Test money only, unaudited.</p>
+        <p>Test money only, unaudited. The test coins and pools are ours. USDC and cUSDC are Zama's test versions. None of it is worth anything.</p>
         <p className="codes">Contracts on BscScan: {SYMBOLS.map((s) => <a key={s} href={`${EXPLORER}/address/${COINS[s].afterdark}`} target="_blank" rel="noreferrer">{s} <span className="num">{short(COINS[s].afterdark)}</span></a>)}</p>
         <p>Build {__BUILD_ID__}</p>
       </footer>

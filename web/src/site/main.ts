@@ -32,7 +32,7 @@ async function refresh() {
   const counts = await Promise.all(rows.map(async ({ s, tr }) => {
     const [p, { n, order: o }] = await Promise.all([readPrice(COINS[s]), newest(s)]);
     const code = (h: string) => `<code>${short(h, 10, 4)}</code>`;
-    if (o) tr.innerHTML = cells(s, usd(p.usd), code(o.low), code(o.high), o.size > 0n ? `<span>${Number(o.size) / 1e6} ${s} <small>public after the sale</small></span>` : code(o.amount), WORD[o.state], o.state === "Sold");
+    if (o) tr.innerHTML = cells(s, usd(p.usd), code(o.low), code(o.high), o.size > 0n ? `<span>${Number(o.size) / 1e6} test ${s} <small>public after the sale</small></span>` : code(o.amount), WORD[o.state], o.state === "Sold");
     if (o?.state === "Waiting") waiting.push(o);
     if (s === "BTC") fill("#open", ["BTC", usd(away(s, p.usd, START.low)), usd(away(s, p.usd, START.high)), `${SIZE[s]} BTC`]);
     return n;
@@ -50,8 +50,9 @@ setInterval(() => { if (!document.hidden) void live(); }, 30_000);
 
 // ------------------------------------------------------------------ proof
 const tx = (hash: string, label: string) => `<a href="${EXPLORER}/tx/${hash}">${label}</a>`;
+const sold = (r: { resolveTx: string; sold: number }) => `<span>${tx(r.resolveTx, `Sold for ${usd(r.sold, 2)}`)} <small>test dollars</small></span>`;
 $("#runs").innerHTML = [btc, bnb, eth].map((r) => {
   const wait = r.steps["round, should wait"], low = r.steps["round, stop-loss should sell"], high = r.steps["round, take-profit should sell"];
-  return `<tr><td>${r.coin}</td><td data-h="No price reached">${tx(wait.resolveTx, "Waited")}</td><td data-h="Stop-loss reached">${tx(low.resolveTx, `Sold for ${usd(low.sold, 2)}`)}</td><td data-h="Take-profit reached">${tx(high.resolveTx, `Sold for ${usd(high.sold, 2)}`)}</td><td data-h="Check to sale">${Math.max(low.seconds, high.seconds)} s</td></tr>`;
+  return `<tr><td>${r.coin}</td><td data-h="No price reached">${tx(wait.resolveTx, "Waited")}</td><td data-h="Stop-loss reached">${sold(low)}</td><td data-h="Take-profit reached">${sold(high)}</td><td data-h="Check to sale">${Math.max(low.seconds, high.seconds)} s</td></tr>`;
 }).join("");
 $("#build").textContent = `Build ${__BUILD_ID__}`;

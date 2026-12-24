@@ -12,11 +12,11 @@ function plain(text: string): string | null {
   return /^\d*,\d*$/.test(s) ? s.replace(",", ".") : null;
 }
 
-function parse(text: string, decimals: number, empty: string): Check {
+function parse(text: string, decimals: number, empty: string, like: string): Check {
   const s = plain(text);
-  if (s === null) return { ok: false, error: "Use a point for decimals, like 0.5." };
+  if (s === null) return { ok: false, error: `Use a point for decimals, like ${like}.` };
   if (s === "") return { ok: false, error: empty };
-  if (!/^\d+(\.\d*)?$|^\.\d+$/.test(s)) return { ok: false, error: "Use digits only, like 0.5." };
+  if (!/^\d+(\.\d*)?$|^\.\d+$/.test(s)) return { ok: false, error: `Use digits only, like ${like}.` };
   const [whole = "0", frac = ""] = s.split(".");
   if (frac.length > decimals) return { ok: false, error: `Use at most ${decimals} digits after the point.` };
   const value = BigInt(whole || "0") * 10n ** BigInt(decimals) + BigInt((frac || "0").padEnd(decimals, "0"));
@@ -28,10 +28,10 @@ function parse(text: string, decimals: number, empty: string): Check {
 export function parseSize(t: string): Check {
   const both = /^\s*([1-9]\d{0,2}),(\d{3})\s*$/.exec(t); // 1,500 is 1500 to some people and 1.5 to others
   if (both) return { ok: false, error: `Is that ${both[1]}${both[2]} or ${both[1]}.${both[2]}? Type it without the comma.` };
-  return parse(t, 6, "Enter how much to sell.");
+  return parse(t, 6, "Enter how much to sell.", "0.5");
 }
 /** Dollars per coin, 8 decimals like the price feed. */
-export const parsePrice = (t: string) => parse(t, 8, "Enter a price.");
+export const parsePrice = (t: string) => parse(t, 8, "Enter a price.", "45700.50");
 
 /** A typed number with commas: "45750" is "45,750". Anything that is not a number is left alone. */
 export const pretty = (t: string) => {

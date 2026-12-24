@@ -6,7 +6,7 @@ import { APP_ABI, client, COINS, MARKET_ABI, MAX_PRICE_AGE, SYMBOLS, TOKEN_ABI, 
 import { bare, NO_HIGH, NO_LOW, parsePrice, pretty, parseSize, reached, units } from "../lib/amount";
 import { follow, quote, signed } from "../lib/chart";
 import type { Span } from "../lib/ticker";
-import { away, SIZE, START, takeDraft, tidy } from "../lib/draft";
+import { away, MOST, SIZE, START, takeDraft, tidy } from "../lib/draft";
 import { Ago, ConnectButton, retry, Status, SwitchButton, Tick, Tx, useAction, useCandles, useMe, useRead, useRefresh, useSend, useTicks } from "./use";
 import { Chart } from "./Chart";
 
@@ -22,6 +22,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   // Each coin keeps its own numbers, so looking at another coin never loses them.
   const [forms, setForms] = useState<Partial<Record<Sym, Form>>>(() => Object.fromEntries(Object.entries(DRAFT?.at ?? {}).map(([s, v]) => [s, { low: pretty(v.low), high: pretty(v.high) }])));
   const { size = SIZE[sym], low = "", high = "" } = forms[sym] ?? {};
+  const [last, setLast] = useState<"low" | "high">("low"); // the price changed last: a problem between the two shows there
   const [typing, setTyping] = useState(0);
   const [done, setDone] = useState<string | null>(null);
   const coin = COINS[sym], now = prices?.[sym];
@@ -33,7 +34,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const past = useCandles(sym, span), bars = past.data ? follow(past.data, market) : [];
   const quoted = (x: Sym) => ticks?.[x] ?? (days[x] ? quote(follow(days[x], prices?.[x].usd)) : null), today = quoted(sym);
   const at = (pct: number, s = sym) => (prices ? pretty(String(away(s, prices[s].usd, pct))) : "");
-  const edit = (patch: Form) => { setForms((f) => ({ ...f, [sym]: { ...f[sym], ...patch } })); setDone(null); };
+  const edit = (patch: Form) => { setForms((f) => ({ ...f, [sym]: { ...f[sym], ...patch } })); if ("low" in patch) setLast("low"); if ("high" in patch) setLast("high"); setDone(null); };
   useEffect(() => {
     if (prices) setForms((f) => Object.fromEntries(SYMBOLS.map((s) => [s, { low: at(START.low, s), high: at(START.high, s), ...f[s] }])));
   }, [!!prices]); // eslint-disable-line
@@ -60,10 +61,15 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const now8 = now?.raw ?? 0n;
   const early = lo.ok && hi.ok && now ? reached(lo.value, hi.value, now8) : null;
   const free = FREE[sym] * 1_000_000n;
-  const problem = !s.ok ? s.error : !lo.ok ? `Stop-loss: ${lo.error}` : !hi.ok ? `Take-profit: ${hi.error}`
-    : !low.trim() && !high.trim() ? "Set a stop-loss, a take-profit, or both."
-    : lo.value >= hi.value ? "The stop-loss has to be lower than the take-profit."
-    : s.value > free && known === 0n ? `One tap gives you ${FREE[sym]} test ${sym}. Use that much or less for now.` : null;
+  // Each problem is shown under the box that caused it.
+  const none = !low.trim() && !high.trim(), crossed = lo.ok && hi.ok && lo.value >= hi.value;
+  const wrongSize = !s.ok ? s.error
+    : s.value > MOST[sym] ? `The most for one order is ${units(MOST[sym])} test ${sym}. Our test pool is small, and a bigger sale would be refused.`
+    : typeof known === "bigint" && s.value > known + free ? `You hold ${units(known)} test ${sym} and can get ${FREE[sym]} more for free. Use ${units(known + free)} or less.` : null;
+  const wrongLow = !lo.ok ? lo.error : last === "low" ? (none ? "Set a stop-loss, a take-profit, or both." : crossed ? "This has to be lower than your take-profit." : null) : null;
+  const wrongHigh = !hi.ok ? hi.error : last === "high" ? (none ? "Set a stop-loss, a take-profit, or both." : crossed ? "This has to be higher than your stop-loss." : null) : null;
+  const fix = wrongSize ? ["size", "amount"] : wrongLow ? ["low", "stop-loss"] : wrongHigh ? ["high", "take-profit"] : null, problem = !!fix;
+  const soon = (side: string) => `This is at or ${side} the market price now, so it would sell at the next check. You can still place it.`;
 
   async function hide() {
     if (!s.ok || !lo.ok || !hi.ok || problem || !me || !wallet.data) return;
@@ -76,7 +82,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         setHeld({ handle, value: have });
       }
       if (have < s.value) {
-        if (have + free < s.value) throw new Error(`You hold ${units(have)} ${sym}. Lower the size, or get more test ${sym} below.`);
+        if (have + free < s.value) throw new Error(`You hold ${units(have)} ${sym}. Lower the amount, or get more test ${sym} below.`);
         say(`Getting ${FREE[sym]} free test ${sym}. Confirm in your wallet`);
         await send({ address: coin.market, abi: MARKET_ABI, functionName: "faucet", args: [FREE[sym] * 10n ** 18n] });
       }
@@ -94,7 +100,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
       const r = await send({ address: coin.afterdark, abi: APP_ABI, functionName: "place", args: [amount, encLow, encHigh, e.inputProof] });
       setDone(r.transactionHash);
       await refresh();
-      return <>Order placed. Its prices and amount are encrypted. <a href="#/orders">Go to my orders</a> or <Tx hash={r.transactionHash}>see it on BscScan</Tx>.</>;
+      return <>Order placed. Its prices and amount are encrypted. There is nothing more to press: it sells when a check finds the price at one of them. <a href="#/orders">See or cancel it under My orders</a>, or <Tx hash={r.transactionHash}>see it on BscScan</Tx>.</>;
     });
   }
   const more = () => a.run(`Getting ${FREE[sym]} free test ${sym}. Confirm in your wallet`, async () => {
@@ -115,7 +121,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const lines = useRef({ low: lowUsd, high: highUsd });
   if (!typing) lines.current = { low: lowUsd, high: highUsd };
   const worth = (price: number | null | undefined) => (price && s.ok ? usd((Number(s.value) / 1e6) * price, 0) : "–");
-  const mine = [["Stop-loss", lowUsd === null ? "Not set" : usd(lowUsd)], ["Take-profit", highUsd === null ? "Not set" : usd(highUsd)], ["Amount", s.ok ? `${units(s.value)} ${sym}` : "–"]] as const;
+  const mine = [["Stop-loss", !lo.ok ? "Needs fixing" : lowUsd === null ? "Not set" : usd(lowUsd)], ["Take-profit", !hi.ok ? "Needs fixing" : highUsd === null ? "Not set" : usd(highUsd)], ["Amount", s.ok ? `${units(s.value)} test ${sym}` : "Needs fixing"]] as const;
 
   return (
     <div className="desk">
@@ -136,47 +142,57 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
       <Chart sym={sym} bars={bars} span={span} setSpan={setSpan} failed={past.isError} again={() => void past.refetch()} {...lines.current} locked={!!a.busy}
         onMove={(side, v) => { setTyping(0); edit({ [side]: pretty(String(tidy(sym, v))) }); }} />
       <section className="ticket" aria-label="New order">
-        <h2>Sell {sym}</h2>
-        <label htmlFor="size">Amount</label>
-        <div className="box"><input id="size" inputMode="decimal" autoComplete="off" value={size} disabled={!!a.busy} onChange={(e) => edit({ size: e.target.value })} onBlur={() => { if (s.ok && bare(size) !== size) edit({ size: bare(size) }); }} /><span>{sym}</span></div>
+        <h2>Hide your sell price</h2>
+        <p className="lead">If {sym} falls to your stop-loss, or rises to your take-profit, Afterdark sells your test {sym}. You receive cUSDC, a private dollar balance.</p>
+        <p className="hint">Test BTC, BNB and ETH are made by us and worth nothing. The market prices are real.</p>
+        <label htmlFor="size">Amount to sell</label>
+        <div className="box"><input id="size" inputMode="decimal" autoComplete="off" value={size} aria-invalid={!!wrongSize} aria-describedby="size-note" disabled={!!a.busy} onChange={(e) => edit({ size: e.target.value })} onBlur={() => { if (s.ok && bare(size) !== size) edit({ size: bare(size) }); }} /><span>test {sym}</span></div>
+        <p className="bad field" id="size-note" role="status">{wrongSize}</p>
         <p className="hold">
-          <span>{!connected ? `You will get free test ${sym}. It is worth nothing` : known === null ? "Balance is private" : known !== undefined ? `You hold ${units(known)} test ${sym}` : ""}</span>
+          <span>{!connected ? `You get ${FREE[sym]} test ${sym} for free. We check your balance after you connect` : known === null ? "Balance is private" : known !== undefined ? `You hold ${units(known)} test ${sym}` : ""}</span>
           {connected && !wrong && wallet.data && known !== 0n && <button type="button" className="link" disabled={!!a.busy} onClick={() => void more()}>Get {String(FREE[sym])} more</button>}
         </p>
-        <Level id="low" title="Stop-loss" hint="Sell if it falls to" value={low} set={(low) => edit({ low })} type={() => setTyping((n) => n + 1)} pcts={[-3, -5, -10]} at={at} now={now?.usd} off={!!a.busy} />
-        <Level id="high" title="Take-profit" hint="Sell if it rises to" value={high} set={(high) => edit({ high })} type={() => setTyping((n) => n + 1)} pcts={[4, 8, 12]} at={at} now={now?.usd} off={!!a.busy} />
+        <Level id="low" title="Stop-loss" hint="Sell if it falls to" value={low} bad={wrongLow} warn={early === "stop" && !crossed ? soon("above") : null} set={(low) => edit({ low })} type={() => setTyping((n) => n + 1)} pcts={[-3, -5, -10]} at={at} now={now?.usd} off={!!a.busy} />
+        <Level id="high" title="Take-profit" hint="Sell if it rises to" value={high} bad={wrongHigh} warn={early === "profit" && !crossed ? soon("below") : null} set={(high) => edit({ high })} type={() => setTyping((n) => n + 1)} pcts={[4, 8, 12]} at={at} now={now?.usd} off={!!a.busy} />
         <dl className="sums">
-          <div><dt>Worth now</dt><dd className="num">{worth(market)}</dd></div>
+          <div><dt>Test value at market price</dt><dd className="num">{worth(market)}</dd></div>
           <div><dt>At your stop-loss, about</dt><dd className="num">{worth(lowUsd)}</dd></div>
           <div><dt>At your take-profit, about</dt><dd className="num">{worth(highUsd)}</dd></div>
         </dl>
-        <p className="hint"><b>You are paid in cUSDC.</b> That is USDC with a hidden balance, here Zama's free test version. You can withdraw it as plain USDC under My orders.</p>
-        {early && !problem && <p className="warn">{early === "stop" ? "The price is already at or under your stop-loss" : "The price is already at or over your take-profit"}, so it will sell at the next check.</p>}
-        {problem && now && <p className="bad">{problem}</p>}
-        {!connected ? <ConnectButton label="Connect wallet" disabled={!!problem || !now} /> : wrong ? <SwitchButton /> : (
-          <button type="button" className="btn main go" disabled={!!a.busy || !!problem || !wallet.data || !now} onClick={() => { if (done) { setDone(null); a.clear(); } else void hide(); }}>{a.busy ? "Working…" : done ? "Place another order" : "Place hidden order"}</button>
+        {fix && now && <p className="bad">Fix the <a href={`#${fix[0]}`} onClick={(e) => { e.preventDefault(); document.getElementById(fix[0]!)?.focus(); }}>{fix[1]}</a> above first.</p>}
+        {!connected ? <ConnectButton label="Connect wallet" disabled={problem || !now} /> : wrong ? <SwitchButton /> : (
+          <button type="button" className="btn main go" disabled={!!a.busy || problem || !wallet.data || !now} onClick={() => { if (done) { setDone(null); a.clear(); } else void hide(); }}>{a.busy ? "Working…" : done ? "Place another order" : "Place hidden order"}</button>
         )}
         {connected && !wrong && !a.busy && !done && steps.length > 1 && <ol className="steps">{steps.map((x) => <li key={String(x)}>{x}</li>)}</ol>}
         <Status a={a} />
-        <p className="hint"><b>An order sells only after a check.</b> The chart and the moving price are from Binance. Orders sell on Chainlink's signed price, new about once a minute. Our checker can start late, so you can also press "Check price" on any waiting order.</p>
-        {!connected && <p className="hint">You need a little test BNB for fees, from the <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">BNB testnet faucet</a>.</p>}
+        {!connected && <ol className="steps">
+          <li>Connect a wallet. You never deposit real money.</li>
+          <li>Get a little test BNB for fees if you have none, from the <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">BNB testnet faucet</a>.</li>
+          <li>Get free test {sym} here, and place your order. The prices are encrypted first.</li>
+          <li>Wait. When a check finds the price at one of your prices, the order sells.</li>
+          <li>You receive cUSDC. Withdraw it as plain test USDC if you want.</li>
+        </ol>}
+        <p className="hint"><b>There is no sell button later.</b> The sale happens at a check. Our checker can start late or stop, so anyone can also press "Check price" on a waiting order.</p>
+        <p className="hint"><b>You can leave.</b> Until it sells, <a href="#/orders">My orders</a> has a Cancel button that gives your test coins back. After a sale, Withdraw is there too. It turns cUSDC into plain test USDC in your wallet.</p>
         <table className="eyes">
           <thead><tr><td /><th scope="col">You see</th><th scope="col">Everyone else</th></tr></thead>
-          <tbody>{mine.map(([label, v]) => <tr key={label}><th scope="row">{label}</th><td className="num">{v}</td><td>Encrypted</td></tr>)}</tbody>
+          <tbody>{mine.map(([label, v]) => <tr key={label}><th scope="row">{label}</th><td className="num">{v}</td><td>Encrypted</td></tr>)}<tr><th scope="row">Wallet, coin, time</th><td>Public</td><td>Public</td></tr></tbody>
         </table>
-        <p className="hint">Your wallet address and the coin are public. After a sale the amount is public too, and people can guess which price was reached.</p>
+        <p className="hint">After a sale, the amount and the dollars are public too, and people can guess which price was reached.</p>
+        <p className="hint">The chart and the moving price are from Binance. Orders sell on Chainlink's signed price, normally new about once a minute. The contract refuses a price older than 3 hours.</p>
       </section>
       {children}
     </div>
   );
 }
 
-function Level({ id, title, hint, value, set, type, pcts, at, now, off }: { id: "low" | "high"; title: string; hint: string; value: string; set: (v: string) => void; type: () => void; pcts: number[]; at: (pct: number) => string; now: number | undefined; off: boolean }) {
+function Level({ id, title, hint, value, bad, warn, set, type, pcts, at, now, off }: { id: "low" | "high"; title: string; hint: string; value: string; bad: string | null; warn: string | null; set: (v: string) => void; type: () => void; pcts: number[]; at: (pct: number) => string; now: number | undefined; off: boolean }) {
   const p = parsePrice(value), pct = p.ok && now ? (Number(p.value) / 1e8 / now - 1) * 100 : null;
   return (
     <div className={`level ${id}`}>
       <label htmlFor={id}>{title} <small>{hint}</small></label>
-      <div className="box"><span>$</span><input id={id} inputMode="decimal" autoComplete="off" placeholder="Not set" value={value} disabled={off} onChange={(e) => { type(); set(e.target.value); }} onFocus={(e) => { const el = e.target; if (bare(value) !== value) flushSync(() => set(bare(value))); el.select(); }} onBlur={() => pretty(value) !== value && set(pretty(value))} />{pct !== null && (id === "low" ? pct < 0 : pct > 0) && <em>{signed(pct, 1)}</em>}</div>
+      <div className="box"><span>$</span><input id={id} inputMode="decimal" autoComplete="off" placeholder="Not set" value={value} aria-invalid={!!bad} aria-describedby={`${id}-note`} disabled={off} onChange={(e) => { type(); set(e.target.value); }} onFocus={(e) => { const el = e.target; if (bare(value) !== value) flushSync(() => set(bare(value))); el.select(); }} onBlur={() => pretty(value) !== value && set(pretty(value))} />{pct !== null && <em>{pct > 999 ? "over +999%" : signed(pct, 1)}</em>}</div>
+      <p className={`field ${bad ? "bad" : ""}`} id={`${id}-note`} role="status">{bad ?? warn}</p>
       <div className="chips">{pcts.map((x) => <button key={x} type="button" disabled={off || !now} onClick={() => set(at(x))}>{x > 0 ? "+" : ""}{x}%</button>)}<button type="button" disabled={off || !value} aria-label={`No ${title.toLowerCase()}`} onClick={() => set("")}>None</button></div>
     </div>
   );

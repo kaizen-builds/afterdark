@@ -8,7 +8,7 @@ const NAMED: Record<string, string> = {
   WrongFeed: "Chainlink changed the nodes that sign its price, so this one could not be used. Your coins are safe.",
   WrongSignatures: "Chainlink's signatures on this price did not match, so it was refused. Try again.",
   BadPrice: "The price feed gave no usable price. Your coins are safe.",
-  WrongState: "Someone already did this step. The page will catch up in a few seconds.",
+  WrongState: "Someone else did this step first, maybe our checker. The page will catch up in a few seconds.",
   NotOwner: "Only the wallet that placed this order can do that.",
 };
 const PLAIN: [RegExp, string][] = [
