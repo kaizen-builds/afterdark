@@ -1,6 +1,6 @@
 # Afterdark
 
-**Hide your stop-loss and take-profit, together in one order.**
+**A stop-loss and a take-profit in one order, hidden until it sells.**
 
 ![Afterdark](web/public/og.png)
 
@@ -75,11 +75,23 @@ not show a real market move. Every step is in `contracts/deployments/order-run-*
 
 ## Limits
 
-- Checks do not run by themselves. Someone has to press the button, in the app or by script.
+- An order sells only after a check. Anyone can press "Check price" in the app or run the checker below. Between checks, a price can come and go unseen.
 - Each order is checked at most once per Chainlink price. On testnet that can be more than an hour apart.
 - The test coins and the PancakeSwap pools are ours. A helper contract moves the pool to the Chainlink price before a sale.
 - A sale is refused if it would pay less than 97% of the Chainlink price. The owner can retry or cancel and get the coins back.
 - Zama's network holds the decryption key in pieces. You trust that network, not us.
+
+## The checker
+
+`npm run checker` in `web` does one round: it checks every waiting order that a new high or low could reach, brings
+back Zama's answer, and sells what was reached. It uses only functions anyone may call, so its wallet has no
+special rights and holds only test BNB for fees.
+
+In one testnet run it checked 6 waiting orders, [sold the one that was reached](https://testnet.bscscan.com/tx/0xe7c02a094aa8e7c8e7c6a0c7b0c565d3e111994073364eb5352c46726b73af33)
+and left the other 5 waiting, in 41 seconds. That order was placed with its stop-loss already reached.
+
+[`.github/workflows/checker.yml`](.github/workflows/checker.yml) runs it every few minutes once the repository has a
+`CHECKER_KEY` secret. GitHub can start scheduled runs late.
 
 ## Run it
 

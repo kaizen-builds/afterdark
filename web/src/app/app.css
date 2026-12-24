@@ -1,7 +1,7 @@
 @import "../base.css";
 :root { --in: clamp(14px, 1.6vw, 24px); }
 body { font-size: 15px; }
-.bar { display: flex; align-items: center; gap: 22px; height: 64px; padding: 0 var(--in); border-bottom: 1px solid var(--rule); }
+.bar { position: sticky; top: 0; z-index: 20; background: #fff; display: flex; align-items: center; gap: 22px; height: 64px; padding: 0 var(--in); border-bottom: 1px solid var(--rule); }
 .bar nav { display: flex; align-items: stretch; height: 100%; margin-right: auto; }
 .bar nav a { display: flex; align-items: center; gap: 7px; padding: 0 13px; text-decoration: none; font-weight: 600; }
 .bar nav a:hover { background: var(--pane); }
@@ -12,8 +12,9 @@ body { font-size: 15px; }
 .bad, .nowallet.bad { color: var(--down); }
 .bar .nowallet { position: absolute; right: 0; top: 46px; width: min(310px, 86vw); padding: 14px 16px; background: #fff; border: 1px solid var(--ink); border-radius: 4px; color: var(--ink); z-index: 5; }
 .hint { color: var(--mute); font-size: 14px; }
+.hint b { color: var(--ink); font-weight: 620; }
 .link { border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; min-height: 32px; }
-code { font-size: 13.5px; color: var(--mute); }
+code { white-space: nowrap; font-size: 13.5px; color: var(--mute); }
 
 .desk { display: grid; grid-template: "strip strip" auto "chart ticket" auto "book ticket" 1fr / minmax(0, 1fr) 384px; }
 .strip { grid-area: strip; display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); }
@@ -73,7 +74,7 @@ code { font-size: 13.5px; color: var(--mute); }
 .eyes tbody th { padding-left: 0; color: var(--mute); }
 .eyes tr > :nth-child(3) { background: var(--ink); color: #fff; border-color: #444; }
 
-.book { grid-area: book; padding-bottom: 28px; scroll-margin-top: 0; min-width: 0; }
+.book { grid-area: book; padding-bottom: 28px; scroll-margin-top: 64px; min-width: 0; }
 .tabs { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; min-height: 56px; padding-right: var(--in); border-bottom: 1px solid var(--rule); }
 .tabs > div:first-child { display: flex; align-self: stretch; }
 .tabs > div:first-child button { min-height: 55px; padding: 0 var(--in); border: 0; background: none; font-weight: 600; color: var(--mute); }
@@ -100,13 +101,17 @@ code { font-size: 13.5px; color: var(--mute); }
 .note > .status:empty { display: none; }
 .note .hint { padding-bottom: 6px; }
 .note .status p { margin: 2px 0 8px; }
+.codes { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.codes a { color: var(--ink); font-weight: 560; }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 30px; padding: 16px var(--in) 24px; border-top: 1px solid var(--rule); color: var(--mute); font-size: 14px; }
 
+@media (max-width: 1360px) {
+  .row { grid-template-columns: 70px repeat(3, minmax(0, 1fr)) minmax(0, 1.1fr) auto; }
+  .row > :nth-child(5):not(.note) { display: none; }
+}
 @media (max-width: 1240px) {
   .desk { grid-template-columns: minmax(0, 1fr) 340px; }
   .ticket { padding-inline: 18px; }
-  .row { grid-template-columns: 70px repeat(3, minmax(0, 1fr)) minmax(0, 1.1fr) auto; }
-  .row > :nth-child(5):not(.note) { display: none; }
 }
 @media (max-width: 1000px) {
   .desk { grid-template: "strip" auto "chart" auto "ticket" auto "book" auto / minmax(0, 1fr); }
@@ -119,11 +124,15 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6p
   .ticket { border-left: 0; border-bottom: 1px solid var(--rule); padding-inline: var(--in); }
 }
 @media (max-width: 720px) {
-  .net, .bar nav .wide, .row.heads { display: none; }
-  .bar { gap: 4px; }
-  .bar .logo img { height: 19px; }
-  .bar nav a { padding: 0 8px; }
-  .bar .btn { padding: 0 13px; }
+  .net, .row.heads { display: none; }
+  /* Two rows on a phone. The logo row scrolls away, the links stay. */
+  .bar { flex-wrap: wrap; gap: 0; height: 104px; top: -60px; }
+  .bar .logo { margin-right: auto; }
+  .bar > .btn, .bar > .connect { margin: 8px 0; }
+  .bar nav { order: 3; height: 44px; margin: 0 calc(var(--in) * -1); width: calc(100% + var(--in) * 2); border-top: 1px solid var(--rule); }
+  .bar nav a { flex: 1; justify-content: center; }
+  .bar nav a + a { border-left: 1px solid var(--rule); }
+  .book { scroll-margin-top: 44px; }
   .coins button { grid-template-columns: minmax(0, 1fr); min-height: 84px; }
   .plot { --side: 76px; }
   .plot text, .at { font-size: 11.5px !important; }
@@ -139,9 +148,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6p
   .note .hint { padding-top: 10px; }
 }
 @media (max-width: 379px) {
-  .bar .logo img { height: 15px; }
-  .bar .btn { padding: 0 9px; font-size: 14px; }
-  .bar nav a { padding: 0 5px; font-size: 14px; }
   .coins button { padding: 0 9px; }
   .coins button span { font-size: 12.5px; }
 }

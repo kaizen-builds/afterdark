@@ -17,6 +17,12 @@ export const parseSize = (t: string) => parse(t, 6, "Enter how much to sell.");
 /** Dollars per coin, 8 decimals like the price feed. */
 export const parsePrice = (t: string) => parse(t, 8, "Enter a price.");
 
+/** A typed number with commas: "45750" is "45,750". Anything that is not a number is left alone. */
+export const pretty = (t: string) => {
+  const m = /^(\d+)(\.\d*)?$/.exec(t.trim().replace(/,/g, ""));
+  return m ? m[1]!.replace(/\B(?=(\d{3})+$)/g, ",") + (m[2] ?? "") : t;
+};
+
 /** 6-decimal units as a short number: 500000 is "0.5". */
 export const units = (v: bigint) => {
   const s = (v % 1_000_000n).toString().padStart(6, "0").replace(/0+$/, "");

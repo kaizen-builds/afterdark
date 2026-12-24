@@ -101,14 +101,14 @@ export function Status({ a }: { a: ReturnType<typeof useAction> }) {
 }
 export const Tx = ({ hash, children }: { hash: string; children: ReactNode }) => <a href={`${EXPLORER}/tx/${hash}`} target="_blank" rel="noreferrer">{children}</a>;
 
-export function ConnectButton({ className = "btn main", label = "Connect wallet" }: { className?: string; label?: string }) {
+export function ConnectButton({ className = "btn main", label = "Connect wallet", disabled = false }: { className?: string; label?: string; disabled?: boolean }) {
   const { connect, isPending, error } = useConnect();
   const has = typeof window !== "undefined" && "ethereum" in window;
   const here = typeof window === "undefined" ? "" : window.location.host + window.location.pathname;
   const [asked, setAsked] = useState(false);
   return (
     <span className="connect">
-      <button type="button" className={className} disabled={isPending} onClick={() => (has ? connect({ connector: injected() }) : setAsked(true))}>{isPending ? "Look at your wallet" : label}</button>
+      <button type="button" className={className} disabled={isPending || disabled} onClick={() => (has ? connect({ connector: injected() }) : setAsked(true))}>{isPending ? "Look at your wallet" : label}</button>
       {asked && !has && (
         <span className="nowallet" role="status">
           No wallet in this browser. On a phone, <a href={`https://metamask.app.link/dapp/${here}`}>open this page in MetaMask</a>. On a computer, install <a href="https://metamask.io/download/" target="_blank" rel="noreferrer">MetaMask</a> or <a href="https://rabby.io/" target="_blank" rel="noreferrer">Rabby</a> and reload.

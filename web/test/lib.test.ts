@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { NO_HIGH, NO_LOW, parsePrice, parseSize, reached, units } from "../src/lib/amount.ts";
+import { NO_HIGH, NO_LOW, parsePrice, parseSize, pretty, reached, units } from "../src/lib/amount.ts";
 
 test("sizes keep every digit", () => {
   assert.deepEqual(parseSize("0.5"), { ok: true, value: 500_000n });
@@ -23,4 +23,10 @@ test("an unused side never sells, and nobody can type its value", () => {
   assert.equal(reached(NO_LOW, 200n, 1n), null);
   assert.equal(reached(100n, NO_HIGH, NO_HIGH - 1n), null);
   assert.equal(parsePrice("184467440737.09551615").ok, false);
+});
+test("commas are added for reading and never change the number", () => {
+  for (const [t, want] of [["45750", "45,750"], ["1533.5", "1,533.5"], ["999", "999"], ["1234567.891", "1,234,567.891"], ["45,750", "45,750"], ["0.5", "0.5"], ["", ""], ["abc", "abc"]] as const) {
+    assert.equal(pretty(t), want);
+    assert.deepEqual(parsePrice(pretty(t)), parsePrice(t));
+  }
 });

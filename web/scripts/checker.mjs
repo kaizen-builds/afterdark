@@ -101,8 +101,10 @@ if (before < RESERVE) {
   console.error("The checker needs more test BNB.");
   process.exit(1);
 }
-for (const sym of Object.keys(COINS)) await attempt(sym, () => coin(sym)); // one wallet, so one coin after another
+let broken = 0;
+for (const sym of Object.keys(COINS)) // one wallet, so one coin after another
+  if ((await attempt(sym, async () => (await coin(sym), true))) !== true) broken++;
 if (STATE_FILE) fs.writeFileSync(STATE_FILE, JSON.stringify(seen));
 const after = await pub.getBalance({ address: w.address });
 log("done, used", Number(before - after) / 1e18, "test BNB,", failed, "skipped");
-process.exit(0);
+process.exit(broken ? 1 : 0); // a coin that could not be read at all shows up as a failed run

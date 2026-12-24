@@ -9,6 +9,10 @@ import eth from "../../../contracts/deployments/order-run-eth.json";
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 startHero($("#try"), matchMedia("(prefers-reduced-motion: reduce)").matches);
 
+const menu = $<HTMLDetailsElement>(".menu");
+document.addEventListener("click", (e) => { if (menu.open && (!menu.contains(e.target as Node) || (e.target as Element).closest("a"))) menu.open = false; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary")!.focus(); } });
+
 // ------------------------------------------------------------ live orders
 const rows = SYMBOLS.map((s) => ({ s, tr: $(`[data-coin="${s}"]`) }));
 const cells = (s: Sym, price: string, low: string, high: string, size: string, state: string, sold = false) =>
@@ -28,7 +32,7 @@ async function refresh() {
   const counts = await Promise.all(rows.map(async ({ s, tr }) => {
     const [p, { n, order: o }] = await Promise.all([readPrice(COINS[s]), newest(s)]);
     const code = (h: string) => `<code>${short(h, 10, 4)}</code>`;
-    if (o) tr.innerHTML = cells(s, usd(p.usd), code(o.low), code(o.high), o.size > 0n ? `${Number(o.size) / 1e6} ${s}` : code(o.amount), WORD[o.state], o.state === "Sold");
+    if (o) tr.innerHTML = cells(s, usd(p.usd), code(o.low), code(o.high), o.size > 0n ? `<span>${Number(o.size) / 1e6} ${s} <small>public after the sale</small></span>` : code(o.amount), WORD[o.state], o.state === "Sold");
     if (o?.state === "Waiting") waiting.push(o);
     if (s === "BTC") fill("#open", ["BTC", usd(away(s, p.usd, START.low)), usd(away(s, p.usd, START.high)), `${SIZE[s]} BTC`]);
     return n;

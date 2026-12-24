@@ -1,0 +1,45 @@
+# The automatic checker. Every few minutes it compares the waiting orders with
+# Chainlink's price and sells the ones that were reached. GitHub may start it late.
+# It needs one repository secret, CHECKER_KEY: the key of a wallet that holds only
+# a little test BNB. That wallet has no special rights on the contracts.
+name: checker
+on:
+  schedule:
+    - cron: "3-58/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checker
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: web } }
+    steps:
+      - id: key
+        working-directory: .
+        env: { CHECKER_KEY: "${{ secrets.CHECKER_KEY }}" }
+        run: |
+          if [ -n "$CHECKER_KEY" ]; then echo "set=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::CHECKER_KEY is not set, so there is nothing to do."; fi
+      - if: steps.key.outputs.set
+        uses: actions/checkout@v4
+      - if: steps.key.outputs.set
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - if: steps.key.outputs.set
+        run: npm ci --omit=dev --ignore-scripts
+      # Prices already checked. Losing this file only costs a few extra checks.
+      - if: steps.key.outputs.set
+        uses: actions/cache@v4
+        with:
+          path: web/state-checker.json
+          key: checker-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: checker-
+      - if: steps.key.outputs.set
+        env:
+          CHECKER_KEY: ${{ secrets.CHECKER_KEY }}
+          CHECKER_STATE: state-checker.json
+        run: npm run checker

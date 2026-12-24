@@ -29,7 +29,7 @@ export function App() {
     <>
       <header className="bar">
         <a className="logo" href="/"><img src="/logo.svg" alt="Afterdark" width="161" height="25" /></a>
-        <nav aria-label="Main"><a className="wide" href="#/new">Trade</a><a href="#/orders">Orders{live > 0 && <small>{live}</small>}</a><a className="wide" href="/#faq">Questions</a></nav>
+        <nav aria-label="Main"><a href="#/new">Trade</a><a href="#/orders">Orders{live > 0 && <small>{live}</small>}</a><a href="/#faq">Questions</a></nav>
         <span className="net">BNB Chain testnet</span>
         {connected && me
           ? <button type="button" className="btn sm" title="Disconnect" onClick={() => disconnect()}>{short(me)}</button>
@@ -37,7 +37,8 @@ export function App() {
       </header>
       <main><Desk prices={prices}><Book prices={prices} view={view ?? (connected ? "mine" : "all")} setView={setView} /></Desk></main>
       <footer>
-        <p>Test money only, unaudited. Contracts: {SYMBOLS.map((s, i) => <span key={s}>{i > 0 && ", "}<a href={`${EXPLORER}/address/${COINS[s].afterdark}`} target="_blank" rel="noreferrer">{s}</a></span>)}.</p>
+        <p>Test money only, unaudited.</p>
+        <p className="codes">Contracts on BscScan: {SYMBOLS.map((s) => <a key={s} href={`${EXPLORER}/address/${COINS[s].afterdark}`} target="_blank" rel="noreferrer">{s} <span className="num">{short(COINS[s].afterdark)}</span></a>)}</p>
         <p>Build {__BUILD_ID__}</p>
       </footer>
     </>

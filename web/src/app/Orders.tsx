@@ -47,7 +47,7 @@ function Row({ o, now, mine, secret }: { o: Order; now: Price | undefined; mine:
     a.run(`${label}. Confirm in your wallet`, async () => { await send({ address, abi, functionName, args }); await refresh(); return done; });
   const live = o.state === "Waiting" || o.state === "Checking" || o.state === "Unsold";
   const empty = secret && secret.amount === 0n && live;
-  const code = (h: string) => <code>{short(h, 8, 4)}</code>;
+  const code = (h: string) => <code>{short(h, 6, 4)}</code>;
   return (
     <li className={`row ${o.state === "Closed" ? "past" : ""}`} data-testid={key(o)}>
       <div className="id"><b>{o.coin}</b> <span>#{o.id}</span></div>
@@ -111,7 +111,7 @@ export function Book({ prices, view, setView }: { prices: Prices; view: View; se
           <div className="row heads" aria-hidden="true"><span>Order</span><span>Stop-loss</span><span>Take-profit</span><span>Amount</span><span>Owner</span><span>Status</span><span /></div>
           <ul>{orders.data.map((o) => <Row key={key(o)} o={o} now={prices?.[o.coin]} mine={!!me && me.toLowerCase() === o.owner.toLowerCase()} secret={mine ? secrets?.[key(o)] : undefined} />)}</ul>
         </>}
-      <p className="hint">{mine ? "Only your wallet can read your prices and amounts." : "This is exactly what the public sees. Anyone can press \"Check price\". You learn only if the order sells or keeps waiting."}</p>
+      <p className="hint">{mine ? "Only your wallet can read these numbers. They stay hidden until the order sells." : "This is exactly what the public sees. Anyone can press \"Check price\". You learn only if the order sells or keeps waiting."}</p>
     </section>
   );
 }

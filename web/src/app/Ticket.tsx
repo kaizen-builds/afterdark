@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
-import { ago, APP_ABI, client, COINS, MARKET_ABI, SYMBOLS, TOKEN_ABI, usd, type Price, type Sym } from "../lib/chain";
-import { NO_HIGH, NO_LOW, parsePrice, parseSize, reached, units } from "../lib/amount";
+import { ago, APP_ABI, client, COINS, MARKET_ABI, MAX_PRICE_AGE, SYMBOLS, TOKEN_ABI, usd, type Price, type Sym } from "../lib/chain";
+import { NO_HIGH, NO_LOW, parsePrice, pretty, parseSize, reached, units } from "../lib/amount";
 import { change, lastDay, signed } from "../lib/chart";
 import { away, SIZE, START, takeDraft, tidy } from "../lib/draft";
 import { ConnectButton, retry, Status, SwitchButton, Tx, useAction, useHistory, useMe, useRead, useRefresh, useSend } from "./use";
@@ -32,8 +32,8 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
 
   const days = { BTC: useDay("BTC", prices?.BTC), BNB: useDay("BNB", prices?.BNB), ETH: useDay("ETH", prices?.ETH) };
   const { past, day } = days[sym], seen = day.map((p) => p.usd);
-  const at = (pct: number) => (now ? String(away(sym, now.usd, pct)) : "");
-  useEffect(() => { setLow(draft?.low ?? at(START.low)); setHigh(draft?.high ?? at(START.high)); if (now) setDraft(null); }, [sym, !!now]); // eslint-disable-line
+  const at = (pct: number) => (now ? pretty(String(away(sym, now.usd, pct))) : "");
+  useEffect(() => { setLow(draft ? pretty(draft.low) : at(START.low)); setHigh(draft ? pretty(draft.high) : at(START.high)); if (now) setDraft(null); }, [sym, !!now]); // eslint-disable-line
   const pick = (s: Sym) => { setDraft(null); setSym(s); setSize(SIZE[s]); setDone(null); };
 
   const wallet = useQuery({
@@ -105,6 +105,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
     "Place the order",
   ].filter(Boolean) : [];
 
+  const stale = !!now && Date.now() / 1000 - now.at > MAX_PRICE_AGE;
   const lowUsd = low.trim() && lo.ok ? Number(lo.value) / 1e8 : null, highUsd = high.trim() && hi.ok ? Number(hi.value) / 1e8 : null;
   const worth = (price: number | null | undefined) => (price && s.ok ? usd((Number(s.value) / 1e6) * price, 0) : "–");
   const mine = [["Stop-loss", lowUsd === null ? "Not set" : usd(lowUsd)], ["Take-profit", highUsd === null ? "Not set" : usd(highUsd)], ["Amount", s.ok ? `${units(s.value)} ${sym}` : "–"]] as const;
@@ -122,11 +123,11 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         <dl>
           <div><dt>24 h high</dt><dd className="num">{seen.length ? usd(Math.max(...seen)) : "…"}</dd></div>
           <div><dt>24 h low</dt><dd className="num">{seen.length ? usd(Math.min(...seen)) : "…"}</dd></div>
-          <div><dt>Chainlink price</dt><dd>{now ? ago(now.at) : "…"}</dd></div>
+          <div><dt>Price updated</dt><dd>{now ? ago(now.at) : "…"}{stale && ", checks paused"}</dd></div>
         </dl>
       </section>
       <Chart sym={sym} day={day} failed={past.isError} again={() => void past.refetch()} low={lowUsd} high={highUsd} locked={!!a.busy}
-        onMove={(side, v) => { (side === "low" ? setLow : setHigh)(String(tidy(sym, v))); setDone(null); }} />
+        onMove={(side, v) => { (side === "low" ? setLow : setHigh)(pretty(String(tidy(sym, v)))); setDone(null); }} />
       <section className="ticket" aria-label="New order">
         <h2>Sell {sym}</h2>
         <label htmlFor="size">Amount</label>
@@ -143,18 +144,19 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
           <div><dt>At your take-profit, about</dt><dd className="num">{worth(highUsd)}</dd></div>
         </dl>
         {early && !problem && <p className="warn">{early === "stop" ? "The price is already at or under your stop-loss" : "The price is already at or over your take-profit"}, so it will sell at the next check.</p>}
-        {problem && <p className="bad">{problem}</p>}
-        {!connected ? <ConnectButton label="Connect wallet" /> : wrong ? <SwitchButton /> : (
+        {problem && now && <p className="bad">{problem}</p>}
+        {!connected ? <ConnectButton label="Connect wallet" disabled={!!problem || !now} /> : wrong ? <SwitchButton /> : (
           <button type="button" className="btn main go" disabled={!!a.busy || !!problem || !wallet.data || !now} onClick={() => { if (done) { setDone(null); a.clear(); } else void hide(); }}>{a.busy ? "Working…" : done ? "Place another order" : "Place hidden order"}</button>
         )}
         {connected && !wrong && !a.busy && !done && steps.length > 1 && <ol className="steps">{steps.map((x) => <li key={String(x)}>{x}</li>)}</ol>}
         <Status a={a} />
+        <p className="hint"><b>Checks are manual for now.</b> Your order sells only after someone presses "Check price" on it. You can, and so can anyone. A new price can take over an hour.</p>
         {!connected && <p className="hint">You need a little test BNB for fees, from the <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">BNB testnet faucet</a>.</p>}
         <table className="eyes">
           <thead><tr><td /><th scope="col">You see</th><th scope="col">Everyone else</th></tr></thead>
           <tbody>{mine.map(([label, v]) => <tr key={label}><th scope="row">{label}</th><td className="num">{v}</td><td>Encrypted</td></tr>)}</tbody>
         </table>
-        <p className="hint">Your wallet address and the coin are public. The amount becomes public if the order sells.</p>
+        <p className="hint">Your wallet address and the coin are public. After a sale the amount is public too, and people can guess which price was reached.</p>
       </section>
       {children}
     </div>
@@ -166,7 +168,7 @@ function Level({ id, title, hint, value, set, pcts, at, now, off }: { id: "low" 
   return (
     <div className={`level ${id}`}>
       <label htmlFor={id}>{title} <small>{hint}</small></label>
-      <div className="box"><span>$</span><input id={id} inputMode="decimal" autoComplete="off" placeholder="Not set" value={value} disabled={off} onChange={(e) => set(e.target.value)} />{pct !== null && <em>{signed(pct, 1)}</em>}</div>
+      <div className="box"><span>$</span><input id={id} inputMode="decimal" autoComplete="off" placeholder="Not set" value={value} disabled={off} onChange={(e) => set(e.target.value)} onBlur={() => set(pretty(value))} />{pct !== null && <em>{signed(pct, 1)}</em>}</div>
       <div className="chips">{pcts.map((x) => <button key={x} type="button" disabled={off || !now} onClick={() => set(at(x))}>{x > 0 ? "+" : ""}{x}%</button>)}<button type="button" disabled={off || !value} aria-label={`No ${title.toLowerCase()}`} onClick={() => set("")}>None</button></div>
     </div>
   );

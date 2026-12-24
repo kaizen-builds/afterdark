@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://afterdark-trade.vercel.app/sitemap.xml
