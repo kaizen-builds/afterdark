@@ -86,6 +86,24 @@ cd web && npm ci && npm run verify
 
 ## How it works
 
+```mermaid
+flowchart TD
+    A["You set two prices<br/>and an amount"] -->|encrypted in your browser| B["Afterdark holds the order<br/>and cannot read it"]
+    P["Chainlink signs<br/>the market price"] --> C
+    B --> C["Blind check:<br/>is either price reached?"]
+    C --> Z["Zama's network<br/>opens one number"]
+    Z -->|"0: not yet"| B
+    Z -->|"reached: the amount"| S["Sold on PancakeSwap"]
+    S --> D["You receive cUSDC,<br/>a private dollar balance"]
+    classDef hidden fill:#0a0a0a,stroke:#8c8c8c,color:#ffffff
+    classDef open fill:#ffffff,stroke:#8c8c8c,color:#0a0a0a
+    class B,C,D hidden
+    class A,P,Z,S open
+```
+
+Black boxes work with encrypted numbers. If a price is reached, the amount becomes public at the sale. The two prices
+never do.
+
 1. **Set your prices.** `place` stores a stop-loss price, a take-profit price and an amount, all encrypted, and
    locks your coins.
 2. **It is checked in secret.** Anyone can bring Chainlink's newest signed price and check orders against it. The
