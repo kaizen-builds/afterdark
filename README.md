@@ -78,6 +78,9 @@ cd web && npm ci && npm run verify
 4. **You take it out.** `Withdraw` in the app turns cUSDC into plain USDC in your wallet, in two transactions. That
    amount is public.
 
+Connect a wallet from your browser, or a phone wallet by QR code. The phone code uses WalletConnect, and its files load
+only when you ask for it.
+
 ### Where the Zama SDK is used
 
 | Step | Call | File |

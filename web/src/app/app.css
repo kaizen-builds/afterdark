@@ -12,6 +12,28 @@ body { font-size: 15px; }
 .nowallet .link { display: block; margin-top: 6px; color: var(--ink); font-weight: 600; }
 .bad, .nowallet.bad { color: var(--down); }
 .bar .nowallet { position: absolute; right: 0; top: 46px; width: min(310px, 86vw); padding: 14px 16px; background: #fff; border: 1px solid var(--ink); border-radius: 4px; color: var(--ink); z-index: 5; }
+.wallets { width: min(392px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); margin: auto; padding: 0; border: 1px solid var(--ink); border-radius: 6px; color: var(--ink); background: #fff; }
+.wallets::backdrop { background: rgb(0 0 0 / .45); }
+.wallets > div { padding: 20px; }
+.wallets header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.wallets h2 { font-size: 20px; }
+.wallets .x { width: 44px; height: 44px; margin: -10px -12px -10px 0; border: 0; background: none; font-size: 26px; line-height: 1; }
+.wallets ul { list-style: none; margin: 0 0 14px; padding: 0; border: 1px solid var(--rule); border-radius: 4px; }
+.wallets li + li { border-top: 1px solid var(--rule); }
+.wallets li > * { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 0 14px; border: 0; background: none; font-size: 16px; text-align: left; text-decoration: none; }
+.wallets li > *:hover:not(:disabled) { background: var(--pane); }
+.wallets li b { font-weight: 640; }
+.wallets li small { margin-left: auto; color: var(--mute); font-size: 14px; }
+.wallets img, .wallets li i { flex: none; width: 32px; height: 32px; border-radius: 6px; }
+.wallets li i { border: 1px solid var(--rule); background: var(--pane); }
+.wallets li i.ph { position: relative; }
+.wallets li i.ph::after { content: ""; position: absolute; inset: 6px 10px; border: 1.5px solid var(--ink); border-radius: 2px; }
+.pair { display: grid; gap: 12px; }
+.pair .qr { width: min(264px, 100%); margin: 4px auto; }
+.pair .qr svg { display: block; width: 100%; height: auto; }
+.pair .ways { display: flex; justify-content: space-between; }
+.pair .who { display: flex; align-items: center; gap: 12px; }
+.pair .who small { display: block; color: var(--mute); font-size: 14px; }
 .hint { color: var(--mute); font-size: 14px; }
 .hint b { color: var(--ink); font-weight: 620; }
 .link { border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; min-height: 32px; }
@@ -147,7 +169,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6p
   .purse .btn { flex: 1 1 40%; }
   .row { display: block; padding-block: 14px; }
   .row .id small { display: inline; margin-left: 8px; }
-  .bar .nowallet { top: 100px; }
   .row > div[data-h] { display: flex; justify-content: space-between; align-items: center; min-height: 30px; }
   .row > div[data-h]::before { content: attr(data-h); color: var(--mute); margin-right: auto; }
   .row .id { font-size: 17px; padding-bottom: 4px; }

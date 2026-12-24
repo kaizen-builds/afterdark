@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { useDisconnect } from "wagmi";
 import { COINS, EXPLORER, short, SYMBOLS } from "../lib/chain";
 import { ConnectButton, useMe, useMyOrders, usePrices } from "./use";
 import { Book, type View } from "./Orders";
 import { Desk } from "./Ticket";
+import { openWallets, WalletWindow } from "./Wallets";
 
 /** One screen: the market, the ticket, and the orders under the chart. #/orders and #/all open the table. */
 export function App() {
   const { me, connected } = useMe();
-  const { disconnect } = useDisconnect();
   const prices = usePrices();
   const [view, setView] = useState<View | null>(null);
   const live = useMyOrders(me).data?.filter((o) => o.state !== "Sold" && o.state !== "Closed").length ?? 0;
@@ -32,10 +31,11 @@ export function App() {
         <nav aria-label="Main"><a href="#/new">Trade</a><a href="#/orders">Orders{live > 0 && <small>{live}</small>}</a><a href="/#faq">Questions</a></nav>
         <span className="net">BNB Chain testnet</span>
         {connected && me
-          ? <button type="button" className="btn sm" title="Disconnect" onClick={() => disconnect()}>{short(me)}</button>
+          ? <button type="button" className="btn sm" title="Your wallet" onClick={openWallets}>{short(me)}</button>
           : <ConnectButton className="btn main sm" label="Connect" />}
       </header>
       <main><Desk prices={prices}><Book prices={prices} view={view ?? (connected ? "mine" : "all")} setView={setView} /></Desk></main>
+      <WalletWindow />
       <footer>
         <p>Test money only, unaudited.</p>
         <p className="codes">Contracts on BscScan: {SYMBOLS.map((s) => <a key={s} href={`${EXPLORER}/address/${COINS[s].afterdark}`} target="_blank" rel="noreferrer">{s} <span className="num">{short(COINS[s].afterdark)}</span></a>)}</p>
