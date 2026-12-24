@@ -7,7 +7,7 @@ import { bare, NO_HIGH, NO_LOW, parsePrice, pretty, parseSize, reached, units } 
 import { follow, quote, signed } from "../lib/chart";
 import type { Span } from "../lib/ticker";
 import { away, MOST, SIZE, START, takeDraft, tidy } from "../lib/draft";
-import { Ago, ConnectButton, retry, Status, SwitchButton, Tick, Tx, useAction, useCandles, useMe, useRead, useRefresh, useSend, useTicks } from "./use";
+import { Ago, ConnectButton, retry, Status, SwitchButton, Tick, Tx, useAction, useCandles, useMe, useRead, ZamaBusy, useRefresh, useSend, useTicks } from "./use";
 import { Chart } from "./Chart";
 
 /** Free test coins per tap, in whole coins. */
@@ -55,6 +55,21 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const [held, setHeld] = useState<{ handle: string; value: bigint } | null>(null);
   const known = wallet.data && (BigInt(wallet.data.handle) === 0n ? 0n : held?.handle === wallet.data.handle ? held.value : null);
 
+  // What the wallet holds at the least, worked out without asking Zama to open the balance.
+  const [least, setLeast] = useState<{ handle: string; value: bigint } | null>(null);
+  const sure = wallet.data && least?.handle === wallet.data.handle ? least.value : 0n;
+  /** The balance changed by an amount we know. Remember it under its new encrypted value. */
+  const moved = async (from: string, exact: bigint | null, atLeast: bigint) => {
+    const next = await retry(async () => {
+      const h = await client.readContract({ address: coin.shielded, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [me!] });
+      if (h === from) throw new Error("not yet");
+      return h;
+    }, 8, 1000).catch(() => null);
+    if (next && exact !== null) setHeld({ handle: next, value: exact });
+    else if (next) setLeast({ handle: next, value: atLeast });
+    return next ?? from;
+  };
+
   const s = parseSize(size);
   // An empty box means "not set". It is still sent, encrypted, as a price that never sells.
   const lo = low.trim() ? parsePrice(low) : { ok: true as const, value: NO_LOW }, hi = high.trim() ? parsePrice(high) : { ok: true as const, value: NO_HIGH };
@@ -75,16 +90,20 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
     if (!s.ok || !lo.ok || !hi.ok || problem || !me || !wallet.data) return;
     await a.run("Reading your wallet", async (say) => {
       let have = known ?? null;
-      const handle = wallet.data!.handle;
-      if (have === null) {
+      let handle: string = wallet.data!.handle, floor = sure;
+      if (have === null && floor < s.value) {
         say("Sign to read your own private balance. This is free");
-        have = (await read([{ handle, at: coin.shielded }], say))[0] as bigint;
-        setHeld({ handle, value: have });
+        // Free test coins are quicker than a long wait: after them we know the wallet holds at least that many.
+        have = await read([{ handle: wallet.data!.handle, at: coin.shielded }], say, s.value <= free ? 20_000 : undefined)
+          .then((v) => v[0] as bigint, (e: unknown) => { if (e instanceof ZamaBusy && s.value <= free) return null; throw e; });
+        if (have !== null) setHeld({ handle, value: have });
       }
-      if (have < s.value) {
-        if (have + free < s.value) throw new Error(`You hold ${units(have)} ${sym}. Lower the amount, or get more test ${sym} below.`);
-        say(`Getting ${FREE[sym]} free test ${sym}. Confirm in your wallet`);
+      if (have === null ? floor < s.value : have < s.value) {
+        if (have !== null && have + free < s.value) throw new Error(`You hold ${units(have)} ${sym}. Lower the amount, or get more test ${sym} below.`);
+        say(`${have === null ? "Zama is busy, so we skip the wait. " : ""}Getting ${FREE[sym]} free test ${sym}. Confirm in your wallet`);
         await send({ address: coin.market, abi: MARKET_ABI, functionName: "faucet", args: [FREE[sym] * 10n ** 18n] });
+        if (have !== null) have += free; else floor += free;
+        handle = await moved(handle, have, floor);
       }
       if (!wallet.data!.allowed) {
         say("Allow Afterdark to lock your coins. Confirm in your wallet");
@@ -99,19 +118,22 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
       const [amount, encLow, encHigh] = e.encryptedValues;
       const r = await send({ address: coin.afterdark, abi: APP_ABI, functionName: "place", args: [amount, encLow, encHigh, e.inputProof] });
       setDone(r.transactionHash);
+      await moved(handle, have === null ? null : have - s.value, floor - s.value);
       await refresh();
       return <>Order placed. Its prices and amount are encrypted. There is nothing more to press: it sells when a check finds the price at one of them. <a href="#/orders">See or cancel it under My orders</a>, or <Tx hash={r.transactionHash}>see it on BscScan</Tx>.</>;
     });
+    void refresh(); // after an error too, so the list of steps shows what is left
   }
   const more = () => a.run(`Getting ${FREE[sym]} free test ${sym}. Confirm in your wallet`, async () => {
     await send({ address: coin.market, abi: MARKET_ABI, functionName: "faucet", args: [FREE[sym] * 10n ** 18n] });
+    await moved(wallet.data!.handle, typeof known === "bigint" ? known + free : null, sure + free);
     await refresh();
     return `${FREE[sym]} test ${sym} added to your private balance.`;
   });
 
   const steps = wallet.data ? [
     known === 0n && `Get ${FREE[sym]} free test ${sym}`,
-    known === null && "Sign to read your own balance",
+    known === null && s.ok && sure < s.value && "Sign to read your own balance",
     !wallet.data.allowed && "Allow Afterdark to lock your coins",
     "Place the order",
   ].filter(Boolean) : [];

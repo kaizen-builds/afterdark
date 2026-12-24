@@ -50,7 +50,8 @@ export function useSend() {
   const { writeContractAsync } = useWriteContract();
   return useCallback(async (call: { address: Address; abi: readonly unknown[]; functionName: string; args: readonly unknown[] }) => {
     const hash = await writeContractAsync({ ...call, chainId: CHAIN.id } as Parameters<typeof writeContractAsync>[0]);
-    const r = await client.waitForTransactionReceipt({ hash, timeout: 120_000 });
+    // A phone puts this page to sleep while the wallet app is in front, so the wait can run out before we look once.
+    const r = await retry(() => client.waitForTransactionReceipt({ hash, timeout: 60_000 }), 15, 2000);
     if (r.status !== "success") {
       // Usually someone else, often our checker, did the same step a moment earlier. Ask the chain for the reason.
       await client.simulateContract({ ...call, abi: [...call.abi, ...APP_ABI.filter((x) => x.type === "error")], account: r.from, blockNumber: r.blockNumber } as Parameters<typeof client.simulateContract>[0]);
@@ -61,14 +62,20 @@ export function useSend() {
 }
 
 const READABLE: Address[] = [...SYMBOLS.flatMap((s) => [COINS[s].afterdark, COINS[s].shielded]), CUSD];
+export class ZamaBusy extends Error {
+  constructor() { super("Zama has not opened your private numbers yet. Its test network is busy. Your coins are safe. Try again later."); }
+}
 /** Decrypt values this wallet may read. One free signature covers every screen. */
 export function useRead() {
   const sdk = useZamaSDK();
-  return useCallback(async (items: { handle: Hex; at: Address }[], say?: (s: string) => void) => {
+  return useCallback(async (items: { handle: Hex; at: Address }[], say?: (s: string) => void, patience = 240_000) => {
     const real = items.filter((i) => BigInt(i.handle) !== 0n);
     if (real.length) { await sdk.permits.grantPermit(READABLE); say?.("Zama is opening your private numbers. This takes a few seconds, or a few minutes when its test network is busy"); }
     const out = real.length
-      ? await retry(() => sdk.decryption.decryptValues(real.map((i) => ({ encryptedValue: i.handle, contractAddress: i.at }))), 5, 2000)
+      ? await Promise.race([
+          retry(() => sdk.decryption.decryptValues(real.map((i) => ({ encryptedValue: i.handle, contractAddress: i.at }))), 5, 2000),
+          sleep(patience).then(() => { throw new ZamaBusy(); }),
+        ])
       : {};
     return items.map((i) => (BigInt(i.handle) === 0n ? 0n : (out as Record<Hex, bigint | boolean>)[i.handle]!));
   }, [sdk]);
