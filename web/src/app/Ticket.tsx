@@ -73,6 +73,13 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const fix = wrongSize ? ["size", "amount"] : wrongLow ? ["low", "stop-loss"] : wrongHigh ? ["high", "take-profit"] : null, problem = !!fix;
   const soon = (side: string) => `This is at or ${side} the market price now, so it would sell at the next check. You can still place it.`;
 
+  // Zama's public encryption keys are about 4.5 MB. Fetch them once a wallet is connected, not after the button.
+  useEffect(() => { if (me && !wrong) void Promise.resolve().then(() => sdk.relayer.fetchFheEncryptionKeyBytes()).catch(() => {}); }, [me, wrong, sdk]);
+
+  // The steps of the order being placed, ticked off as they finish.
+  const [plan, setPlan] = useState<{ key: string; label: string; done: boolean }[]>([]);
+  const tick = (key: string, label?: string) => setPlan((l) => l.map((x) => (x.key !== key ? x : label ? { ...x, label } : { ...x, done: true })));
+
   async function hide() {
     if (!s.ok || !lo.ok || !hi.ok || problem || !me || !wallet.data) return;
     await a.run("Reading your wallet", async (say) => {
@@ -82,7 +89,14 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         values: [{ value: s.value, type: "euint64" }, { value: lo.value, type: "euint64" }, { value: hi.value, type: "euint64" }],
         contractAddress: coin.afterdark, userAddress: me,
       }), 3, 2500).finally(() => { ready = true; });
-      sealed.catch(() => {}); // reported below, where it is awaited
+      sealed.then(() => tick("seal"), () => {}); // a failure is reported below, where it is awaited
+      const get = `Get ${FREE[sym]} free test ${sym}`;
+      setPlan([
+        ...((known ?? sure) < s.value ? [{ key: "coins", label: known === null ? "Read your private balance" : get, done: false }] : []),
+        ...(wallet.data!.allowed ? [] : [{ key: "allow", label: "Allow Afterdark to lock your coins", done: false }]),
+        { key: "seal", label: "Encrypt your prices and amount on this device", done: false },
+        { key: "place", label: "Place the order", done: false },
+      ]);
       let have = known ?? null;
       let handle: string = wallet.data!.handle, floor = sure;
       if (have === null && floor < s.value) {
@@ -94,14 +108,17 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
       }
       if (have === null ? floor < s.value : have < s.value) {
         if (have !== null && have + free < s.value) throw new Error(`You hold ${units(have)} ${sym}. Lower the amount, or get more test ${sym} below.`);
+        tick("coins", get);
         say(`${have === null ? "Zama is busy, so we skip the wait. " : ""}Getting ${FREE[sym]} free test ${sym}. Confirm in your wallet`);
         await send({ address: coin.market, abi: MARKET_ABI, functionName: "faucet", args: [FREE[sym] * 10n ** 18n] });
         if (have !== null) have += free; else floor += free;
         handle = await carry(me, coin, handle, have ?? floor, have !== null);
       }
+      tick("coins");
       if (!wallet.data!.allowed) {
         say("Allow Afterdark to lock your coins. Confirm in your wallet");
         await send({ address: coin.shielded, abi: TOKEN_ABI, functionName: "setOperator", args: [coin.afterdark, Math.floor(Date.now() / 1000) + MONTH] });
+        tick("allow");
       }
       if (!ready) say("Encrypting in your browser. A few seconds");
       const e = await sealed;
@@ -113,6 +130,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
       await refresh();
       return <>Order placed. Its prices and amount are encrypted. There is nothing more to press: it sells when a check finds the price at one of them. <a href="#/orders">See or cancel it under My orders</a>, or <Tx hash={r.transactionHash}>see it on BscScan</Tx>.</>;
     });
+    setPlan([]);
     void refresh(); // after an error too, so the list of steps shows what is left
   }
   const more = () => a.run(`Getting ${FREE[sym]} free test ${sym}. Confirm in your wallet`, async () => {
@@ -177,6 +195,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
           <button type="button" className="btn main go" disabled={!!a.busy || problem || !wallet.data || !now} onClick={() => { if (done) { setDone(null); a.clear(); } else void hide(); }}>{a.busy ? "Working…" : done ? "Place another order" : "Place hidden order"}</button>
         )}
         {connected && !wrong && !a.busy && !done && steps.length > 1 && <ol className="steps">{steps.map((x) => <li key={String(x)}>{x}</li>)}</ol>}
+        {a.busy && plan.length > 0 && <ol className="steps live">{plan.map((x) => <li key={x.key} className={x.done ? "done" : ""}>{x.label}{x.done && <span className="sr"> (done)</span>}</li>)}</ol>}
         <Status a={a} />
         {!connected && <ol className="steps">
           <li>Connect a wallet. You never deposit real money.</li>

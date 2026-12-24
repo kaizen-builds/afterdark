@@ -96,6 +96,8 @@ code { white-space: nowrap; font-size: 13.5px; color: var(--mute); }
 .ticket > .btn, .ticket > .connect { margin-top: 16px; }
 .ticket > .btn, .ticket > .connect .btn { width: 100%; min-height: 52px; }
 .steps { list-style: decimal; margin: 14px 0 0 1.3em; color: var(--mute); display: grid; gap: 3px; }
+.steps.live li.done { color: var(--up); }
+.steps.live li.done::marker { content: "✓ "; }
 .steps a, .hint a { color: var(--ink); }
 .ticket > .hint { margin-top: 12px; }
 .status p { margin-top: 12px; font-weight: 560; }
