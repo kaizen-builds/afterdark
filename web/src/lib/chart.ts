@@ -28,12 +28,13 @@ export function candles(day: Point[], n: number): Candle[] {
 
 /**
  * Top and bottom of the chart: at least 5% each way, so the scale stays put and the lines move while
- * someone types. A level more than 15% away is not fitted, or the price would look flat.
+ * someone types. A level more than 15% away is not fitted, or the price would look flat. An hour
+ * moves far less than a day, so there `least` is smaller.
  */
-export function range(points: Point[], levels: (number | null)[]): { lo: number; hi: number } {
+export function range(points: Point[], levels: (number | null)[], least = 0.05): { lo: number; hi: number } {
   const usd = points.map((p) => p.usd), now = usd.at(-1) ?? 0;
-  const near = levels.filter((l): l is number => l !== null && Math.abs(l / now - 1) <= 0.15);
-  const lo = Math.min(...usd, ...near, now * 0.95), hi = Math.max(...usd, ...near, now * 1.05), pad = (hi - lo) * 0.05;
+  const near = levels.filter((l): l is number => l !== null && Math.abs(l / now - 1) <= least * 3);
+  const lo = Math.min(...usd, ...near, now * (1 - least)), hi = Math.max(...usd, ...near, now * (1 + least)), pad = (hi - lo) * 0.05;
   return { lo: lo - pad, hi: hi + pad };
 }
 
@@ -44,6 +45,13 @@ export function ticks(lo: number, hi: number): number[] {
   const out: number[] = [];
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) out.push(Number(v.toPrecision(12)));
   return out;
+}
+
+/** The last candle follows the price as it moves. */
+export function follow(bars: Candle[], now: number | undefined): Candle[] {
+  const last = bars.at(-1);
+  if (!last || !now) return bars;
+  return [...bars.slice(0, -1), { ...last, close: now, high: Math.max(last.high, now), low: Math.min(last.low, now) }];
 }
 
 /** How far the price moved over the day, in percent. */

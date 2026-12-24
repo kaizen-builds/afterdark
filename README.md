@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml/badge.svg)](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml)
 [![Sourcify](https://img.shields.io/badge/Sourcify-15%2F15%20verified-08773f)](#contracts)
-[![tests](https://img.shields.io/badge/tests-51%20passing-08773f)](#run-it-yourself)
+[![tests](https://img.shields.io/badge/tests-52%20passing-08773f)](#run-it-yourself)
 [![verify](https://img.shields.io/badge/npm%20run%20verify-135%2F135%20checks-08773f)](#check-it-yourself)
 [![live](https://img.shields.io/badge/live-BNB%20Chain%20testnet-0a0a0a)](https://afterdark-trade.vercel.app)
 
@@ -42,7 +42,7 @@ BNB Chain testnet only. Test money only. Unaudited.
 | Signatures needed for a price | **6** of Chainlink's 16 nodes, checked on chain for about 100,000 gas |
 | A stranger reading a hidden price or a waiting amount | **refused**, 15 of 15 tries |
 | Contracts verified on Sourcify | **15 of 15** |
-| Tests | **51**: 35 for the contracts, 16 for the web code |
+| Tests | **52**: 35 for the contracts, 17 for the web code |
 | `npm run verify`, no key needed | **135 checks**, all passing on 24 Dec 2026 |
 
 ## Check it yourself
@@ -115,7 +115,7 @@ The node list was read from prices that Chainlink's own contract accepted
 feed takes over until we deploy again. We only read the main network and send nothing there. This is our own bridge for
 testnet, not a Chainlink product.
 
-The number that moves every second on the screen is Binance's public price. It is only shown. It never decides a sale.
+The number that moves every second and the candles in the app are Binance's public prices. They are only shown. They never decide a sale.
 
 ## Proof
 
@@ -166,7 +166,7 @@ All 15 contracts are verified on [Sourcify](https://sourcify.dev). The full list
 
 ```
 cd contracts && npm ci && npx hardhat test     # 35 tests
-cd web && npm ci && npm test                   # 16 tests
+cd web && npm ci && npm test                   # 17 tests
 npm run dev                                    # the site and the app
 npm run verify                                 # everything above, checked on chain
 ```

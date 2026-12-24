@@ -1,13 +1,12 @@
-// The price chart on the website and in the app: half-hour candles built from Chainlink's
-// own readings, and two lines anyone can drag. The lines exist only on this screen.
-import { candles, range, ticks, type Point } from "./chart";
+// The price chart on the website and in the app: candles, and two lines anyone can drag. The lines exist only on this screen.
+import { range, ticks, type Candle } from "./chart";
 import { usd } from "./chain";
 
 export type Side = "high" | "low";
-export interface Scene { day: Point[]; low: number | null; high: number | null; sealed?: boolean; locked?: boolean }
+/** `least` is how much room the scale always leaves around the price; `dates` shows days instead of hours. */
+export interface Scene { bars: Candle[]; least?: number; dates?: boolean; low: number | null; high: number | null; sealed?: boolean; locked?: boolean }
 const NAME = { high: "Take-profit", low: "Stop-loss" }, SIDES = ["high", "low"] as const;
-const BARS = 48, TOP = 8, FOOT = 28, GAP = 0.005; // a dragged line stays half a percent off the market
-const clock = (at: number) => new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const TOP = 8, FOOT = 28, GAP = 0.005; // a dragged line stays half a percent off the market
 
 export function mountPlot(box: HTMLElement, onMove: (side: Side, usd: number) => void) {
   box.innerHTML = `<svg aria-hidden="true"></svg><div class="ln mkt" hidden><span class="at"><b></b></span></div>${SIDES.map((k) =>
@@ -16,22 +15,24 @@ export function mountPlot(box: HTMLElement, onMove: (side: Side, usd: number) =>
   const svg = $<SVGSVGElement>("svg"), tip = $<HTMLElement>(".tip"), mkt = $<HTMLElement>(".mkt");
   const line = { high: $<HTMLElement>(".ln.high"), low: $<HTMLElement>(".ln.low") };
   const grip = { high: $<HTMLButtonElement>(".high button"), low: $<HTMLButtonElement>(".low button") };
-  let scene: Scene = { day: [], low: null, high: null }, held: { lo: number; hi: number } | null = null, hover: number | null = null;
+  let scene: Scene = { bars: [], low: null, high: null }, held: { lo: number; hi: number } | null = null, hover: number | null = null;
 
-  const now = () => scene.day.at(-1)!.usd;
+  const now = () => scene.bars.at(-1)!.close;
+  const clock = (at: number) => (scene.dates ? new Date(at * 1000).toLocaleDateString([], { day: "numeric", month: "short" }) : new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
   function scale() {
-    const { lo, hi } = held ?? range(scene.day, [scene.low, scene.high]);
+    const { lo, hi } = held ?? range([...scene.bars.flatMap((b) => [{ at: b.at, usd: b.high }, { at: b.at, usd: b.low }]), { at: 0, usd: now() }], [scene.low, scene.high], scene.least);
     const W = box.clientWidth, H = box.clientHeight, base = H - FOOT, right = W - parseFloat(getComputedStyle(box).getPropertyValue("--side"));
     return { lo, hi, W, H, base, right, y: (v: number) => TOP + ((hi - v) / (hi - lo)) * (base - TOP), back: (y: number) => hi - ((y - TOP) / (base - TOP)) * (hi - lo) };
   }
   function draw() {
-    const on = scene.day.length > 1 && box.clientWidth > 200;
+    const on = scene.bars.length > 1 && box.clientWidth > 200;
     mkt.hidden = !on;
     for (const k of SIDES) line[k].hidden = !on || scene[k] === null;
     if (!on) { svg.innerHTML = ""; tip.hidden = true; return; }
-    const { lo, hi, W, H, base, right, y } = scale(), bars = candles(scene.day, BARS), step = right / BARS, w = Math.max(2, Math.round(step * 0.62));
-    const taken = [now(), ...(scene.sealed ? [] : [scene.low, scene.high])].flatMap((v) => (v === null ? [] : [y(v)]));
-    const t0 = scene.day[0]!.at, t1 = scene.day.at(-1)!.at;
+    const { lo, hi, W, H, base, right, y } = scale(), bars = scene.bars, step = right / bars.length, w = Math.max(2, Math.round(step * 0.62));
+    const taken = [now(), ...(scene.sealed ? [] : [scene.low, scene.high])].flatMap((v) => (v === null ? [] : [Math.min(base - 14, Math.max(TOP + 12, y(v)))]));
+    const t0 = bars[0]!.at, t1 = bars.at(-1)!.at;
+    if (hover !== null && hover >= bars.length) hover = null;
     const zones = scene.sealed ? "" : SIDES.map((k) => {
       const v = scene[k];
       if (v === null || v > hi || v < lo) return "";
@@ -53,7 +54,7 @@ export function mountPlot(box: HTMLElement, onMove: (side: Side, usd: number) =>
     for (const k of SIDES) {
       const v = scene[k];
       if (v === null) continue;
-      const far = v > hi ? " (far above)" : v < lo ? " (far below)" : "";
+      const far = v > hi ? " (above)" : v < lo ? " (below)" : "";
       line[k].style.transform = `translateY(${Math.min(base - 14, Math.max(TOP + 12, y(v)))}px)`;
       line[k].style.opacity = scene.sealed ? "0" : "1";
       grip[k].querySelector("b")!.textContent = NAME[k] + far;
@@ -93,9 +94,9 @@ export function mountPlot(box: HTMLElement, onMove: (side: Side, usd: number) =>
     });
   }
   const look = (e: PointerEvent) => {
-    if (held || scene.day.length < 2) return;
+    if (held || scene.bars.length < 2) return;
     const x = e.clientX - box.getBoundingClientRect().left, { right } = scale();
-    const next = x < 0 || x > right || (e.target as Element).closest("button") ? null : Math.min(BARS - 1, Math.floor((x / right) * BARS));
+    const next = x < 0 || x > right || (e.target as Element).closest("button") ? null : Math.min(scene.bars.length - 1, Math.floor((x / right) * scene.bars.length));
     if (next !== hover) { hover = next; draw(); }
   };
   box.addEventListener("pointermove", look);

@@ -4,21 +4,16 @@ import { useQuery } from "@tanstack/react-query";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { APP_ABI, client, COINS, MARKET_ABI, MAX_PRICE_AGE, SYMBOLS, TOKEN_ABI, usd, type Price, type Sym } from "../lib/chain";
 import { bare, NO_HIGH, NO_LOW, parsePrice, pretty, parseSize, reached, units } from "../lib/amount";
-import { change, edge, lastDay, signed } from "../lib/chart";
+import { follow, signed } from "../lib/chart";
+import type { Span } from "../lib/ticker";
 import { away, SIZE, START, takeDraft, tidy } from "../lib/draft";
-import { Ago, ConnectButton, retry, Status, SwitchButton, Tick, Tx, useAction, useHistory, useMe, useRead, useRefresh, useSend, useTicks } from "./use";
+import { Ago, ConnectButton, retry, Status, SwitchButton, Tick, Tx, useAction, useCandles, useMe, useRead, useRefresh, useSend, useTicks } from "./use";
 import { Chart } from "./Chart";
 
 /** Free test coins per tap, in whole coins. */
 const FREE: Record<Sym, bigint> = { BTC: 1n, BNB: 50n, ETH: 10n };
 const MONTH = 30 * 86_400;
 const DRAFT = takeDraft();
-
-/** The last 24 hours of one coin: Chainlink's readings, ending at the market price now. */
-function useDay(sym: Sym, now: Price | undefined, tick: number | undefined) {
-  const past = useHistory(sym);
-  return { past, day: past.data && now ? lastDay([...past.data.filter((p) => p.at < now.at), now, ...(tick ? [{ at: Math.max(now.at, Date.now() / 1000), usd: tick }] : [])], edge()) : [] };
-}
 
 export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefined; children: ReactNode }) {
   const { me, connected, wrong } = useMe();
@@ -32,8 +27,10 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const sdk = useZamaSDK(), send = useSend(), read = useRead(), refresh = useRefresh(), a = useAction();
 
   const ticks = useTicks(), market = ticks?.[sym] ?? now?.usd;
-  const days = { BTC: useDay("BTC", prices?.BTC, ticks?.BTC), BNB: useDay("BNB", prices?.BNB, ticks?.BNB), ETH: useDay("ETH", prices?.ETH, ticks?.ETH) };
-  const { past, day } = days[sym], seen = day.map((p) => p.usd);
+  const [span, setSpan] = useState<Span>("1D");
+  const days = { BTC: useCandles("BTC", "1D").data, BNB: useCandles("BNB", "1D").data, ETH: useCandles("ETH", "1D").data };
+  const past = useCandles(sym, span), bars = past.data ? follow(past.data, market) : [], day = days[sym] ? follow(days[sym], market) : [];
+  const moved = (x: Sym) => { const d = days[x], p = ticks?.[x] ?? prices?.[x].usd; return d && p ? (p / d[0]!.open - 1) * 100 : null; };
   const at = (pct: number) => (now ? pretty(String(away(sym, now.usd, pct))) : "");
   useEffect(() => { setLow(draft ? pretty(draft.low) : at(START.low)); setHigh(draft ? pretty(draft.high) : at(START.high)); if (now) setDraft(null); }, [sym, !!now]); // eslint-disable-line
   const pick = (s: Sym) => { setDraft(null); setSym(s); setSize(SIZE[s]); setDone(null); };
@@ -119,17 +116,17 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
       <section className="strip" aria-label="Market">
         <div className="coins" role="group" aria-label="Coin">
           {SYMBOLS.map((x) => {
-            const c = change(days[x].day);
-            return <button key={x} type="button" aria-pressed={x === sym} disabled={!!a.busy} onClick={() => pick(x)}><b>{x}</b>{prices ? <Tick value={ticks?.[x] ?? prices[x].usd} /> : <span className="num">…</span>}<span className={`num ${c > 0 ? "up" : c < 0 ? "down" : ""}`}>{days[x].day.length ? signed(c) : ""}</span></button>;
+            const c = moved(x) ?? 0;
+            return <button key={x} type="button" aria-pressed={x === sym} disabled={!!a.busy} onClick={() => pick(x)}><b>{x}</b>{prices ? <Tick value={ticks?.[x] ?? prices[x].usd} /> : <span className="num">…</span>}<span className={`num ${c > 0 ? "up" : c < 0 ? "down" : ""}`}>{moved(x) === null ? "" : signed(c)}</span></button>;
           })}
         </div>
         <dl>
-          <div><dt>24 h high</dt><dd className="num">{seen.length ? usd(Math.max(...seen)) : "…"}</dd></div>
-          <div><dt>24 h low</dt><dd className="num">{seen.length ? usd(Math.min(...seen)) : "…"}</dd></div>
+          <div><dt>24 h high</dt><dd className="num">{day.length ? usd(Math.max(...day.map((b) => b.high))) : "…"}</dd></div>
+          <div><dt>24 h low</dt><dd className="num">{day.length ? usd(Math.min(...day.map((b) => b.low))) : "…"}</dd></div>
           <div><dt>Chainlink price</dt><dd>{now ? <><span className="num">{usd(now.usd, 2)}</span> <small><Ago at={now.at} /></small></> : "…"}{stale && ", checks paused"}</dd></div>
         </dl>
       </section>
-      <Chart sym={sym} day={day} failed={past.isError} again={() => void past.refetch()} low={crossed ? null : lowUsd} high={crossed ? null : highUsd} locked={!!a.busy}
+      <Chart sym={sym} bars={bars} span={span} setSpan={setSpan} failed={past.isError} again={() => void past.refetch()} low={crossed ? null : lowUsd} high={crossed ? null : highUsd} locked={!!a.busy}
         onMove={(side, v) => { (side === "low" ? setLow : setHigh)(pretty(String(tidy(sym, v)))); setDone(null); }} />
       <section className="ticket" aria-label="New order">
         <h2>Sell {sym}</h2>
@@ -153,7 +150,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         )}
         {connected && !wrong && !a.busy && !done && steps.length > 1 && <ol className="steps">{steps.map((x) => <li key={String(x)}>{x}</li>)}</ol>}
         <Status a={a} />
-        <p className="hint"><b>Checks run by themselves.</b> The moving price is from Binance. Orders sell on Chainlink's signed price, new about once a minute. Our checker can start late, so you can also press "Check price" yourself.</p>
+        <p className="hint"><b>Checks run by themselves.</b> The chart and the moving price are from Binance. Orders sell on Chainlink's signed price, new about once a minute. Our checker can start late, so you can also press "Check price" yourself.</p>
         {!connected && <p className="hint">You need a little test BNB for fees, from the <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">BNB testnet faucet</a>.</p>}
         <table className="eyes">
           <thead><tr><td /><th scope="col">You see</th><th scope="col">Everyone else</th></tr></thead>

@@ -6,7 +6,8 @@ import { useConnect, useConnection, useSwitchChain, useWriteContract } from "wag
 import { injected } from "wagmi/connectors/injected";
 import type { Address, Hex } from "viem";
 import { ago, CHAIN, client, COINS, CUSD, EXPLORER, readCount, readHistory, readOrder, readPrice, APP_ABI, SYMBOLS, usd, type Coin, type Order, type Price, type Sym } from "../lib/chain";
-import { watchTicks, type Ticks } from "../lib/ticker";
+import { candles, edge, lastDay } from "../lib/chart";
+import { readCandles, watchTicks, type Span, type Ticks } from "../lib/ticker";
 import { explain } from "../lib/errors";
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -29,8 +30,15 @@ export function useTicks() {
   return t;
 }
 
-export const useHistory = (sym: Sym) =>
-  useQuery({ queryKey: ["history", sym], staleTime: 300_000, refetchInterval: 300_000, queryFn: () => readHistory(COINS[sym]) });
+/** Candles from Binance. If it does not answer, the day can still be drawn from Chainlink's readings. */
+export const useCandles = (sym: Sym, span: Span) =>
+  useQuery({
+    queryKey: ["candles", sym, span], staleTime: 20_000, refetchInterval: span === "1H" ? 20_000 : 60_000,
+    queryFn: () => readCandles(sym, span).catch(async (e) => {
+      if (span !== "1D") throw e;
+      return candles(lastDay(await readHistory(COINS[sym]), edge()), 48);
+    }),
+  });
 
 export function useMe() {
   const { address, chainId, isConnected } = useConnection();

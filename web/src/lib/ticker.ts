@@ -1,9 +1,11 @@
-// The moving number on the screen: Binance's public price, once a second. It is only shown.
+// The moving number and the candles on the screen: Binance's public prices. They are only shown.
 // Orders are compared with Chainlink's signed price, never with this one.
+import type { Candle } from "./chart.ts";
 import type { LiveSym } from "./live.ts";
 
 export type Ticks = Record<LiveSym, number>;
-const URL = `https://data-api.binance.vision/api/v3/ticker/price?symbols=${encodeURIComponent('["BTCUSDT","BNBUSDT","ETHUSDT"]')}`;
+const API = "https://data-api.binance.vision/api/v3";
+const URL = `${API}/ticker/price?symbols=${encodeURIComponent('["BTCUSDT","BNBUSDT","ETHUSDT"]')}`;
 
 export function readTicks(rows: { symbol: string; price: string }[]): Ticks {
   const of = (s: LiveSym) => {
@@ -12,6 +14,23 @@ export function readTicks(rows: { symbol: string; price: string }[]): Ticks {
     return n;
   };
   return { BTC: of("BTC"), BNB: of("BNB"), ETH: of("ETH") };
+}
+
+/** What a trader can look at: how long one candle is, and how many there are. */
+export const SPANS = {
+  "1H": { interval: "1m", n: 60, name: "hour" }, "1D": { interval: "30m", n: 48, name: "24 hours" },
+  "1W": { interval: "4h", n: 42, name: "week" }, "1M": { interval: "1d", n: 30, name: "month" },
+} as const;
+export type Span = keyof typeof SPANS;
+export const readKlines = (rows: unknown[][]): Candle[] =>
+  rows.map((r) => ({ at: Number(r[0]) / 1000, open: Number(r[1]), high: Number(r[2]), low: Number(r[3]), close: Number(r[4]) }));
+export async function readCandles(sym: LiveSym, span: Span): Promise<Candle[]> {
+  const { interval, n } = SPANS[span];
+  const r = await fetch(`${API}/klines?symbol=${sym}USDT&interval=${interval}&limit=${n}`, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`Binance answered ${r.status}`);
+  const out = readKlines(await r.json());
+  if (out.length < 2) throw new Error("No candles came back");
+  return out;
 }
 
 /** Calls back about once a second. Null means it stopped answering, so show Chainlink's price instead. */

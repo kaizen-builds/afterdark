@@ -1,6 +1,6 @@
 // The screen in the hero: the same chart as the app, with two lines anyone can drag and a
 // switch that shows what everybody else would see. Nothing here is sent anywhere.
-import { change, edge, lastDay, signed, type Point } from "../lib/chart";
+import { candles, change, edge, lastDay, signed, type Point } from "../lib/chart";
 import { ago, COINS, readHistory, readPrice, SYMBOLS, usd, type Sym } from "../lib/chain";
 import { away, saveDraft, SIZE, START, tidy } from "../lib/draft";
 import { watchTicks, type Ticks } from "../lib/ticker";
@@ -19,7 +19,7 @@ export function startHero(root: HTMLElement, still: boolean) {
 
   function draw() {
     const day = days.get(sym) ?? [], at = set.get(sym) ?? null;
-    plot.set({ day, low: at?.low ?? null, high: at?.high ?? null, sealed: everyone });
+    plot.set({ bars: day.length > 1 ? candles(day, 48) : [], low: at?.low ?? null, high: at?.high ?? null, sealed: everyone });
     cover.hidden = day.length > 1;
     tellAge();
     for (const s of SYMBOLS) coin[s].setAttribute("aria-pressed", String(s === sym));

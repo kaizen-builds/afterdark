@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import nodes from "../../contracts/deployments/chainlink-nodes.json" with { type: "json" };
-import { readTicks } from "../src/lib/ticker.ts";
+import { readKlines, readTicks } from "../src/lib/ticker.ts";
 import { signedAt, type Signed } from "../src/lib/live.ts";
-import { candles, change, DAY, edge, lastDay, range, signed, ticks } from "../src/lib/chart.ts";
+import { candles, change, DAY, edge, follow, lastDay, range, signed, ticks } from "../src/lib/chart.ts";
 
 const now = 1_000_000;
 test("only the last 24 hours, starting from the price that was in force", () => {
@@ -49,4 +49,12 @@ test("the market price is taken only when all three coins came back", () => {
 test("finished candles stay still while the last one moves", () => {
   assert.equal(edge(1_800_001), 1_801_800);
   assert.equal(edge(1_800_900), edge(1_801_700));
+});
+test("Binance candles are read in the right order, and the last one follows the price", () => {
+  const bars = readKlines([[1_800_000_000_000, "10", "14", "9", "12", "5", 1], [1_800_001_800_000, "12", "13", "11", "12.5", "5", 1]]);
+  assert.deepEqual(bars[0], { at: 1_800_000_000, open: 10, high: 14, low: 9, close: 12 });
+  assert.deepEqual(follow(bars, 15), [bars[0], { at: 1_800_001_800, open: 12, high: 15, low: 11, close: 15 }]);
+  assert.deepEqual(follow(bars, undefined), bars);
+  const hour = range([{ at: 1, usd: 100 }], [97, 104], 0.004);
+  assert.ok(hour.lo > 99 && hour.hi < 101, "an hour is zoomed in, so far lines stay off it");
 });
