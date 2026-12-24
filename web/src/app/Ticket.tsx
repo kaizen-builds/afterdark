@@ -4,6 +4,7 @@ import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { APP_ABI, client, COINS, MARKET_ABI, SYMBOLS, TOKEN_ABI, usd, type Price, type Sym } from "../lib/chain";
 import { NO_HIGH, NO_LOW, parsePrice, parseSize, reached, units } from "../lib/amount";
 import { ConnectButton, retry, Status, SwitchButton, Tx, useAction, useMe, useRead, useRefresh, useSend } from "./use";
+import { takeDraft } from "../lib/draft";
 import { Preview } from "./Preview";
 import { PriceChart } from "./PriceChart";
 
@@ -12,11 +13,13 @@ const FREE: Record<Sym, bigint> = { BTC: 1n, BNB: 50n, ETH: 10n };
 const SIZE: Record<Sym, string> = { BTC: "0.5", BNB: "20", ETH: "4" };
 const GRID: Record<Sym, number> = { BTC: 10, BNB: 0.5, ETH: 1 };
 const MONTH = 30 * 86_400;
+const DRAFT = takeDraft();
 
 export function Ticket({ prices }: { prices: Record<Sym, Price> | undefined }) {
   const { me, connected, wrong } = useMe();
-  const [sym, setSym] = useState<Sym>("BTC");
-  const [size, setSize] = useState(SIZE.BTC);
+  const [draft, setDraft] = useState(DRAFT);
+  const [sym, setSym] = useState<Sym>(draft?.sym ?? "BTC");
+  const [size, setSize] = useState(SIZE[sym]);
   const [low, setLow] = useState("");
   const [high, setHigh] = useState("");
   const [done, setDone] = useState<string | null>(null);
@@ -24,8 +27,8 @@ export function Ticket({ prices }: { prices: Record<Sym, Price> | undefined }) {
   const sdk = useZamaSDK(), send = useSend(), read = useRead(), refresh = useRefresh(), a = useAction();
 
   const at = (pct: number) => (now ? String(Math.round((now.usd * (1 + pct / 100)) / GRID[sym]) * GRID[sym]) : "");
-  useEffect(() => { setLow(at(-8)); setHigh(at(8)); }, [sym, !!now]); // eslint-disable-line
-  const pick = (s: Sym) => { setSym(s); setSize(SIZE[s]); setDone(null); };
+  useEffect(() => { setLow(draft?.low ?? at(-8)); setHigh(draft?.high ?? at(8)); if (now) setDraft(null); }, [sym, !!now]); // eslint-disable-line
+  const pick = (s: Sym) => { setDraft(null); setSym(s); setSize(SIZE[s]); setDone(null); };
 
   const wallet = useQuery({
     queryKey: ["wallet", me, sym], enabled: !!me && !wrong,

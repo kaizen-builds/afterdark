@@ -16,28 +16,33 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="logo" href="/"><img src="/logo.svg" alt="Afterdark" width="161" height="25"></a>
+  <a class="logo" href="/"><img src="/logo-on-colour.svg" alt="Afterdark" width="161" height="25"></a>
   <nav aria-label="Main"><a href="#how">How it works</a><a href="#compare">Compare</a><a href="#live">Live orders</a><a href="#faq">Questions</a><a href="#behind">What's behind it</a></nav>
-  <a class="btn main sm" href="/app/">Open the app</a>
+  <a class="btn ink sm" href="/app/">Open the app</a>
 </header>
 
 <main id="main">
 <section class="hero">
   <div class="say">
-    <h1>Hide your stop&#8209;loss <span>and take&#8209;profit.</span></h1>
+    <h1>Hide your stop&#8209;loss and take&#8209;profit.</h1>
     <p>They sell your coin if the price falls too far or rises high enough. On a public blockchain, others can see both and trade against you. On Afterdark, both are encrypted.</p>
-    <div class="acts"><a class="btn main" href="/app/">Place a hidden order</a><a class="btn soft" href="#how">How it works</a></div>
+    <div class="acts"><a class="btn ink" href="/app/">Place a hidden order</a><a class="btn clear" href="#how">How it works</a></div>
   </div>
-  <div class="demo" id="demo">
-    <div class="seg" role="group" aria-label="Compare the two">
-      <button type="button" data-mode="public" aria-pressed="true">Public order</button>
-      <button type="button" data-mode="hidden" aria-pressed="false">On Afterdark</button>
+  <div class="try" id="try">
+    <div class="tt">
+      <div class="seg" role="group" aria-label="Coin"><button type="button" data-sym="BTC" aria-pressed="true">BTC</button><button type="button" data-sym="BNB" aria-pressed="false">BNB</button><button type="button" data-sym="ETH" aria-pressed="false">ETH</button></div>
+      <p><b id="now">…</b> now</p>
     </div>
-    <svg id="chart" role="img" aria-label="Example price chart"></svg>
-    <div class="tag" id="high"></div>
-    <div class="tag" id="stop"></div>
-    <div class="tag note" id="note"></div>
-    <p class="ex">Example chart</p>
+    <div class="plot">
+      <svg aria-hidden="true"></svg>
+      <div class="ln" id="line-high"><button type="button" role="slider" aria-label="Take-profit" aria-orientation="vertical">Take-profit</button></div>
+      <div class="ln" id="line-low"><button type="button" role="slider" aria-label="Stop-loss" aria-orientation="vertical">Stop-loss</button></div>
+      <p class="wait" role="status">Loading the price…</p>
+    </div>
+    <div class="seg who" role="group" aria-label="Who is looking"><button type="button" data-view="me" aria-pressed="true">You see</button><button type="button" data-view="all" aria-pressed="false">Everyone else sees</button></div>
+    <dl><div><dt>Stop-loss</dt><dd id="v-low">…</dd></div><div><dt>Take-profit</dt><dd id="v-high">…</dd></div><div><dt>Amount</dt><dd id="v-size">…</dd></div></dl>
+    <p class="cap" id="say">Real price, last 24 hours. Drag the two lines. It sells when either is reached.</p>
+    <a class="use" id="place" href="/app/">Use these prices in the app</a>
   </div>
 </section>
 

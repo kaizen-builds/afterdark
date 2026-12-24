@@ -25,6 +25,8 @@ h3 { font-stretch: 108%; font-weight: 700; letter-spacing: -.012em; }
 .btn.sm { min-height: 44px; padding: 0 18px; font-size: 15px; }
 .btn.main { background: var(--main); color: var(--on); }
 .btn.main:hover { background: var(--main-2); }
+.btn.ink { background: var(--ink); color: #fff; }
+.btn.ink:hover { background: #333; }
 .btn.white { background: #fff; color: var(--ink); }
 .btn.white:hover { background: var(--pane); }
 .btn.soft { background: var(--pane); color: var(--ink); }

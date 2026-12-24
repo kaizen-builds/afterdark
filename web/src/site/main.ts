@@ -1,12 +1,12 @@
 import "./site.css";
-import { startDemo } from "./demo";
+import { startHero } from "./hero";
 import { COINS, EXPLORER, readCount, readOrder, readPrice, short, SYMBOLS, usd, type StateName, type Sym } from "../lib/chain";
 import btc from "../../../contracts/deployments/order-run-btc.json";
 import bnb from "../../../contracts/deployments/order-run-bnb.json";
 import eth from "../../../contracts/deployments/order-run-eth.json";
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
-startDemo($("#demo"), matchMedia("(prefers-reduced-motion: reduce)").matches);
+startHero($("#try"), matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 // ------------------------------------------------------------ live orders
 const rows = SYMBOLS.map((s) => ({ s, tr: $(`[data-coin="${s}"]`) }));
