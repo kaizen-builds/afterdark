@@ -14,6 +14,7 @@ const NAMED: Record<string, string> = {
 const PLAIN: [RegExp, string][] = [
   [/provider ?not ?found|connector ?not ?found/i, "No wallet was found in this browser."],
   [/user (rejected|denied|cancell?ed)|rejected the request|request rejected/i, "You said no in your wallet. Nothing was sent."],
+  [/transport request timed out/i, "Your wallet did not answer in time. If you said yes on your phone, wait a minute and look at your orders before you try again."],
   [/already pending|resource unavailable/i, "Your wallet already has a request open. Answer that one first."],
   [/insufficient funds|exceeds the balance|gas required exceeds/i, "Your wallet needs a little test BNB for the network fee."],
   [/chain mismatch|does not match the target chain|chain not configured|unrecognized chain/i, "Your wallet is on another network. Switch to BNB Chain testnet."],

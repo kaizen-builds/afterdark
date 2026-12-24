@@ -1,0 +1,6 @@
+Afterdark is licensed under the Apache License 2.0.
+
+It uses MetaMask Connect (the @metamask/connect-evm package and the MetaMask packages it needs) to reach the MetaMask
+phone app. MetaMask Connect is Copyright ConsenSys Software Inc. 2022, all rights reserved. Its own license applies to
+it: https://github.com/MetaMask/connect-monorepo/blob/main/LICENSE
+That license allows non-commercial use, which includes programs with no more than 10,000 monthly active users.

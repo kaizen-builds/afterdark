@@ -96,8 +96,9 @@ cd web && npm ci && npm run verify
 4. **You take it out.** `Withdraw` in the app turns cUSDC into plain test USDC in your wallet, in two transactions.
    That amount is public.
 
-Connect a wallet from your browser, or a phone wallet by QR code. The phone code uses WalletConnect, and its files load
-only when you ask for it.
+Connect a wallet from your browser, or the MetaMask app on your phone. On a computer the app scans a code. On a phone it
+opens by itself. This uses [MetaMask Connect](web/public/notice.txt), with its usage tracking turned off, and its files
+load only when you ask for it. For any other phone wallet, open the page in the browser inside that wallet.
 
 ### Where the Zama SDK is used
 

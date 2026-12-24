@@ -54,4 +54,5 @@ test("errors come out as one plain sentence", async () => {
   const wrapped = new Error("Transaction failed during finalizeUnwrap", { cause: new Error("x", { cause: { code: 4001 } }) });
   assert.equal(explain(wrapped), "You said no in your wallet. Nothing was sent.");
   assert.match(explain(new TypeError("Failed to fetch")), /network did not answer/);
+  assert.match(explain(new Error("Transport request timed out")), /look at your orders before you try again/);
 });
