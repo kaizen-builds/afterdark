@@ -26,6 +26,7 @@
   "private": true,
   "scripts": {
     "checker": "node scripts/checker.mjs",
+    "verify": "node scripts/verify.mjs",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "preview": "vite preview",

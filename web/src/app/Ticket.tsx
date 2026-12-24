@@ -2,11 +2,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
-import { ago, APP_ABI, client, COINS, MARKET_ABI, MAX_PRICE_AGE, SYMBOLS, TOKEN_ABI, usd, type Price, type Sym } from "../lib/chain";
+import { APP_ABI, client, COINS, MARKET_ABI, MAX_PRICE_AGE, SYMBOLS, TOKEN_ABI, usd, type Price, type Sym } from "../lib/chain";
 import { bare, NO_HIGH, NO_LOW, parsePrice, pretty, parseSize, reached, units } from "../lib/amount";
-import { change, lastDay, signed } from "../lib/chart";
+import { change, edge, lastDay, signed } from "../lib/chart";
 import { away, SIZE, START, takeDraft, tidy } from "../lib/draft";
-import { ConnectButton, retry, Status, SwitchButton, Tx, useAction, useHistory, useMe, useRead, useRefresh, useSend } from "./use";
+import { Ago, ConnectButton, retry, Status, SwitchButton, Tick, Tx, useAction, useHistory, useMe, useRead, useRefresh, useSend, useTicks } from "./use";
 import { Chart } from "./Chart";
 
 /** Free test coins per tap, in whole coins. */
@@ -14,10 +14,10 @@ const FREE: Record<Sym, bigint> = { BTC: 1n, BNB: 50n, ETH: 10n };
 const MONTH = 30 * 86_400;
 const DRAFT = takeDraft();
 
-/** The last 24 hours of one coin, ending at the price the contract would use now. */
-function useDay(sym: Sym, now: Price | undefined) {
+/** The last 24 hours of one coin: Chainlink's readings, ending at the market price now. */
+function useDay(sym: Sym, now: Price | undefined, tick: number | undefined) {
   const past = useHistory(sym);
-  return { past, day: past.data && now ? lastDay([...past.data.filter((p) => p.at < now.at), now], Date.now() / 1000) : [] };
+  return { past, day: past.data && now ? lastDay([...past.data.filter((p) => p.at < now.at), now, ...(tick ? [{ at: Math.max(now.at, Date.now() / 1000), usd: tick }] : [])], edge()) : [] };
 }
 
 export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefined; children: ReactNode }) {
@@ -31,7 +31,8 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const coin = COINS[sym], now = prices?.[sym];
   const sdk = useZamaSDK(), send = useSend(), read = useRead(), refresh = useRefresh(), a = useAction();
 
-  const days = { BTC: useDay("BTC", prices?.BTC), BNB: useDay("BNB", prices?.BNB), ETH: useDay("ETH", prices?.ETH) };
+  const ticks = useTicks(), market = ticks?.[sym] ?? now?.usd;
+  const days = { BTC: useDay("BTC", prices?.BTC, ticks?.BTC), BNB: useDay("BNB", prices?.BNB, ticks?.BNB), ETH: useDay("ETH", prices?.ETH, ticks?.ETH) };
   const { past, day } = days[sym], seen = day.map((p) => p.usd);
   const at = (pct: number) => (now ? pretty(String(away(sym, now.usd, pct))) : "");
   useEffect(() => { setLow(draft ? pretty(draft.low) : at(START.low)); setHigh(draft ? pretty(draft.high) : at(START.high)); if (now) setDraft(null); }, [sym, !!now]); // eslint-disable-line
@@ -119,13 +120,13 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         <div className="coins" role="group" aria-label="Coin">
           {SYMBOLS.map((x) => {
             const c = change(days[x].day);
-            return <button key={x} type="button" aria-pressed={x === sym} disabled={!!a.busy} onClick={() => pick(x)}><b>{x}</b><span className="num">{prices ? usd(prices[x].usd) : "…"}</span><span className={`num ${c > 0 ? "up" : c < 0 ? "down" : ""}`}>{days[x].day.length ? signed(c) : ""}</span></button>;
+            return <button key={x} type="button" aria-pressed={x === sym} disabled={!!a.busy} onClick={() => pick(x)}><b>{x}</b>{prices ? <Tick value={ticks?.[x] ?? prices[x].usd} /> : <span className="num">…</span>}<span className={`num ${c > 0 ? "up" : c < 0 ? "down" : ""}`}>{days[x].day.length ? signed(c) : ""}</span></button>;
           })}
         </div>
         <dl>
           <div><dt>24 h high</dt><dd className="num">{seen.length ? usd(Math.max(...seen)) : "…"}</dd></div>
           <div><dt>24 h low</dt><dd className="num">{seen.length ? usd(Math.min(...seen)) : "…"}</dd></div>
-          <div><dt>Price updated</dt><dd>{now ? ago(now.at) : "…"}{stale && ", checks paused"}</dd></div>
+          <div><dt>Chainlink price</dt><dd>{now ? <><span className="num">{usd(now.usd, 2)}</span> <small><Ago at={now.at} /></small></> : "…"}{stale && ", checks paused"}</dd></div>
         </dl>
       </section>
       <Chart sym={sym} day={day} failed={past.isError} again={() => void past.refetch()} low={crossed ? null : lowUsd} high={crossed ? null : highUsd} locked={!!a.busy}
@@ -141,7 +142,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         <Level id="low" title="Stop-loss" hint="Sell if it falls to" value={low} set={(v) => { setLow(v); setDone(null); }} pcts={[-3, -5, -10]} at={at} now={now?.usd} off={!!a.busy} />
         <Level id="high" title="Take-profit" hint="Sell if it rises to" value={high} set={(v) => { setHigh(v); setDone(null); }} pcts={[4, 8, 12]} at={at} now={now?.usd} off={!!a.busy} />
         <dl className="sums">
-          <div><dt>Worth now</dt><dd className="num">{worth(now?.usd)}</dd></div>
+          <div><dt>Worth now</dt><dd className="num">{worth(market)}</dd></div>
           <div><dt>At your stop-loss, about</dt><dd className="num">{worth(lowUsd)}</dd></div>
           <div><dt>At your take-profit, about</dt><dd className="num">{worth(highUsd)}</dd></div>
         </dl>
@@ -152,7 +153,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         )}
         {connected && !wrong && !a.busy && !done && steps.length > 1 && <ol className="steps">{steps.map((x) => <li key={String(x)}>{x}</li>)}</ol>}
         <Status a={a} />
-        <p className="hint"><b>Checks run by themselves.</b> They can start late, and a new price can take over an hour. You can press "Check price" at any time.</p>
+        <p className="hint"><b>Checks run by themselves.</b> The moving price is from Binance. Orders sell on Chainlink's signed price, new about once a minute. Our checker can start late, so you can also press "Check price" yourself.</p>
         {!connected && <p className="hint">You need a little test BNB for fees, from the <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">BNB testnet faucet</a>.</p>}
         <table className="eyes">
           <thead><tr><td /><th scope="col">You see</th><th scope="col">Everyone else</th></tr></thead>

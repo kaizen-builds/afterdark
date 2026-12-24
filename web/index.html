@@ -42,7 +42,7 @@
       <a class="btn main" id="place" href="/app/">Use these prices</a>
     </div>
   </div>
-  <div class="src"><p><b id="age">Reading the price…</b> Real Chainlink prices on BNB Chain testnet. Nothing you do here is sent anywhere.</p><p><b>Checks run by themselves.</b> They can start late, and a new price can take over an hour.</p></div>
+  <div class="src"><p><b id="age">Reading the price…</b> It decides when an order sells. The moving price is Binance's, every second. Nothing you do here is sent anywhere.</p><p><b>Checks run by themselves.</b> They can start late, and anyone can start one by hand.</p></div>
 </section>
 
 <section class="leak" id="leak">
@@ -68,7 +68,7 @@
   <table>
     <thead><tr><th scope="col">Rule</th><th scope="col">What the contract does</th><th scope="col">What it stops</th></tr></thead>
     <tbody>
-      <tr><th scope="row">The price is real</th><td data-h="What it does">Reads Chainlink itself. Nobody can type in a price.</td><td data-h="What it stops">Someone faking a crash to sell your coins.</td></tr>
+      <tr><th scope="row">The price is real</th><td data-h="What it does">Takes only prices signed by Chainlink's own nodes. Nobody can type in a price.</td><td data-h="What it stops">Someone faking a crash to sell your coins.</td></tr>
       <tr><th scope="row">The price is recent</th><td data-h="What it does">Refuses a price older than 3 hours.</td><td data-h="What it stops">Selling on a price from yesterday.</td></tr>
       <tr><th scope="row">One look per price</th><td data-h="What it does">Checks each order once for every new Chainlink price.</td><td data-h="What it stops">Repeating the same check again and again.</td></tr>
       <tr><th scope="row">The answer is signed</th><td data-h="What it does">Accepts only an answer signed by Zama’s network.</td><td data-h="What it stops">Anyone making up a "sell" or a "wait".</td></tr>
@@ -87,7 +87,7 @@
       <div><dt>Keep you in</dt><dd>You can cancel and get your coins back until the order sells. If a check is running, it finishes first.</dd></div>
     </dl></div>
     <div><h3>Know this first</h3><dl>
-      <div><dt>A sale can come late</dt><dd>Our checker runs by itself, but it can start late. On the test network a new price can take over an hour. If the checker ever stops, anyone can press "Check price".</dd></div>
+      <div><dt>A sale can come late</dt><dd>Our checker runs by itself, but it can start late. If it ever stops, anyone can press "Check price".</dd></div>
       <div><dt>It is hidden until it sells, not forever</dt><dd>After a sale, people see the amount and the dollars. They can guess which price was reached, and that it was between the last two checks.</dd></div>
       <div><dt>It is not audited</dt><dd>No security firm has checked the code. It runs on a test network, with test money.</dd></div>
       <div><dt>Some things always show</dt><dd>Your wallet address, the coin, and the time you placed the order.</dd></div>
@@ -117,7 +117,7 @@
     <details open><summary>What is a stop-loss? What is a take-profit?</summary><p>A stop-loss sells your coin if the price falls to a number you choose, so a bad day does not get worse. A take-profit sells it if the price rises to a number you choose, so you keep the gain.</p></details>
     <details><summary>Do I need to set both?</summary><p>No. Set one or both. Nobody else can tell which you did.</p></details>
     <details><summary>Can it sell below my stop-loss?</summary><p>Yes, if the market drops fast between two checks. It sells at the market price at that moment, and never for less than 97% of it.</p></details>
-    <details><summary>How often is the price checked?</summary><p>Our checker looks again and again by itself, and anyone can press "Check price" too. On the test network, a new price can take over an hour.</p></details>
+    <details><summary>How often is the price checked?</summary><p>Chainlink posts a new price about once a minute. Our checker looks by itself, but it can start late. Anyone can press "Check price" too, and that always brings the latest price.</p></details>
     <details><summary>What do I need to try it?</summary><p>A wallet such as MetaMask and a little test BNB for fees. The app gives you free test coins. No email, no password.</p></details>
     <details><summary>Is this real money?</summary><p>No. The coins are test coins, and the PancakeSwap pools hold our own test coins too.</p></details>
   </div>

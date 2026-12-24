@@ -7,7 +7,6 @@
   "coins": {
     "BTC": {
       "name": "Bitcoin",
-      "feed": "0x5741306c21795FdCBb9b265Ea0255F499DFe515C",
       "contracts": {
         "coin": {
           "name": "TestCoin",
@@ -30,42 +29,58 @@
             "cBTCMock"
           ]
         },
+        "price": {
+          "name": "SignedPrice",
+          "address": "0x9866d0bae8fc221b1c8af2cc3fc1b3f873a2cfb6",
+          "tx": "0x304f63114175fe31e125fc3bb100c69cf144819b9112958c9bc5b1310884fd32",
+          "block": 150276367,
+          "args": [
+            "0x5741306c21795FdCBb9b265Ea0255F499DFe515C",
+            "0x000133ea6e0c7921e37228fd6f55df396778b2511bcc4250dea03836bcae4b70",
+            "6",
+            "0x0D59e86990CF7cAF8d4aB38429D96F1AE5b4beBC,0x19Ec7f54698Dca177d1fb45337C472E2A01a7D41,0x1CB20a78dDf8fc546E877F210160F2C6Be9b7012,0x3190240813181Be406A95eE7435E539e5b3a58e9,0x3a2d414Fb9C56eD9EEcD2aa3Ce5fcFEF467A7b83,0x418673915C78075459dd822Fc8E4260Cb6958143,0x482d545ce3d0A1813EF32A47544A56F17ee68937,0x84D3eC5b68F815191ba1Ef2f996DcB6e6fFA7F24,0x9a27A0502578604676970310a36Df2F313AAaAa0,0xA3BeF228BDb4886f7ce6025cafA6420fE1d2AE51,0xA728aA2C49eB123e9De0b3a79a9ed727aF289865,0xE0fA0cFCBB9B2b8E863954315fdF0cAFf67B98B6,0xb69dE6773aD119f8f9f13627F9d77FAe20E652B2,0xf03169da06Eb50496295e5e40Ba6c187D43F2d11,0xf9DcE043B039Cd888FE04E43272E473DC58f1fC3,0xfBDb2D338E5C06dd62B0574262d1Cf4b529D0F85"
+          ]
+        },
         "afterdark": {
           "name": "Afterdark",
-          "address": "0x77154eaedfd682b787feeab5c621368a09f28375",
-          "tx": "0x14669a33b7587f89f99a0697ca0440dd0df4cf16258dc28f29d4e23070bbf75e",
-          "block": 150256674,
+          "address": "0x536ab1d028d067b94daa3ab2cf18acff3a15e179",
+          "tx": "0x1233e3a34da707e8bb91102ac5f49e63edddee035925de70296503c4909b7889",
+          "block": 150276372,
           "args": [
             "0x0292fa0a1ed79399a3f23b3373899372d0ca99b1",
             "0xbD875FBC6048461f703691793049Da082CeF9e78",
-            "0x5741306c21795FdCBb9b265Ea0255F499DFe515C",
+            "0x9866d0bae8fc221b1c8af2cc3fc1b3f873a2cfb6",
             "0xD99D1c33F9fC3444f8101754aBC46c52416550D1",
             "10800"
           ]
         },
         "market": {
           "name": "TestMarket",
-          "address": "0xe35c57cb36cd6cad959435dc6c1ce953a5ff4e62",
-          "tx": "0x55e69b0b9a19ed3163d5844f1c8eaa3b2fe13789dd33bc271af66aa666b8f17d",
-          "block": 150257179,
+          "address": "0xfc133606321e2adaf5d2d5719290cc938922abe9",
+          "tx": "0xdd86cbc38655c0114913890a4465c9122c68e9404c65aea814f4cb7a62168b50",
+          "block": 150276377,
           "args": [
             "0xeD4CeC07a03ee5D897d241c80DEfEED2b2A8e953",
             "0x0292fa0a1ed79399a3f23b3373899372d0ca99b1",
             "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
-            "0x5741306c21795FdCBb9b265Ea0255F499DFe515C"
+            "0x9866d0bae8fc221b1c8af2cc3fc1b3f873a2cfb6"
           ]
         }
       },
       "txs": {
         "createPair": "0x09bf9c3cc5057f081e3dcfe5ab2ec5452b41a53db2f5d61229df57d620900a23",
         "firstLiquidity": "0x9e415fa341750fb16ba26fe079aeb260b1e9ac190f1ecb0cd083a9d8fbee5b2f",
-        "align": "0xf3d1188076da0c33f00cfeb086228823bafa513febf8e67e6e0af08c33334d43"
+        "align": "0xf578e64144af213ddfe4cc91b0069b456a0210c4610bebac1f5f7b452917af9c"
       },
-      "pair": "0xeD4CeC07a03ee5D897d241c80DEfEED2b2A8e953"
+      "pair": "0xeD4CeC07a03ee5D897d241c80DEfEED2b2A8e953",
+      "before": {
+        "afterdark": "0x77154eaedfd682b787feeab5c621368a09f28375",
+        "market": "0xe35c57cb36cd6cad959435dc6c1ce953a5ff4e62"
+      },
+      "backup": "0x5741306c21795FdCBb9b265Ea0255F499DFe515C"
     },
     "BNB": {
       "name": "BNB",
-      "feed": "0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526",
       "contracts": {
         "coin": {
           "name": "TestCoin",
@@ -88,42 +103,58 @@
             "cBNBMock"
           ]
         },
+        "price": {
+          "name": "SignedPrice",
+          "address": "0x7503ad1241b0babd53392f729611c78d6ca76d91",
+          "tx": "0x93b0b121e48eeeb0577e63eee75960e2bcb49e4a7896ebeb496d4689d7dec627",
+          "block": 150276388,
+          "args": [
+            "0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526",
+            "0x00019bb9a7591b72a2a8059f17ba28103cb9db5823b2b7975ced9e7ba9a79388",
+            "6",
+            "0x0D59e86990CF7cAF8d4aB38429D96F1AE5b4beBC,0x19Ec7f54698Dca177d1fb45337C472E2A01a7D41,0x1CB20a78dDf8fc546E877F210160F2C6Be9b7012,0x2515eC3ca65e5bdC8EdCf2C2e33AB5dDd5F5Edd5,0x3190240813181Be406A95eE7435E539e5b3a58e9,0x3a2d414Fb9C56eD9EEcD2aa3Ce5fcFEF467A7b83,0x418673915C78075459dd822Fc8E4260Cb6958143,0x482d545ce3d0A1813EF32A47544A56F17ee68937,0x89bdd42485DF4750D32ee6C64f160e4a5ef0B02a,0x9a27A0502578604676970310a36Df2F313AAaAa0,0xA3BeF228BDb4886f7ce6025cafA6420fE1d2AE51,0xE0fA0cFCBB9B2b8E863954315fdF0cAFf67B98B6,0xc92696755D282c8B32AA7088dBcC19da191987ff,0xf03169da06Eb50496295e5e40Ba6c187D43F2d11,0xf9DcE043B039Cd888FE04E43272E473DC58f1fC3,0xfBDb2D338E5C06dd62B0574262d1Cf4b529D0F85"
+          ]
+        },
         "afterdark": {
           "name": "Afterdark",
-          "address": "0x238690791925aec66e5c317d37e0dcec4edda772",
-          "tx": "0xabf0899c7bb84b3a00e819289a7c2eae011c39c26c63d55051494a58ef83124f",
-          "block": 150256685,
+          "address": "0xdec1a9eb47ab01549158b2e490ba5b9f1a9bcd73",
+          "tx": "0xa31bcd3c16822913195a3c87d2ca0e094d1d8e32d0e0cb7ed8aa08ca73aff951",
+          "block": 150276394,
           "args": [
             "0x71fdc87efde73c54459c2463131eca9fd0ee6f90",
             "0xbD875FBC6048461f703691793049Da082CeF9e78",
-            "0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526",
+            "0x7503ad1241b0babd53392f729611c78d6ca76d91",
             "0xD99D1c33F9fC3444f8101754aBC46c52416550D1",
             "10800"
           ]
         },
         "market": {
           "name": "TestMarket",
-          "address": "0xa294f5b27de99197ee73950bf4c391879159f4cb",
-          "tx": "0x445f98c82a8d1a42fdda5c2ee33bbe42d0099ef0bb025a4af945cb5b43d766d9",
-          "block": 150257189,
+          "address": "0x9a41edb24e8466838b7bae25e95f302b84f72c6f",
+          "tx": "0x51afb0aa47b855fd6c88399b08dee2e679fbde7f00e2fb4401972449c647f6ff",
+          "block": 150276399,
           "args": [
             "0xE2fE9E4236B43a7C11bD5EaA566335cF4c05F540",
             "0x71fdc87efde73c54459c2463131eca9fd0ee6f90",
             "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
-            "0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526"
+            "0x7503ad1241b0babd53392f729611c78d6ca76d91"
           ]
         }
       },
       "txs": {
         "createPair": "0xf9c2dfe5f4cee021fe44f9307610548ea1dc8a9a27d6b634ddbfccaa5b975724",
         "firstLiquidity": "0x564e86797e41c90b76e0c86e5b8eb9d38f33da5f88cb0a604f2bb474bed555a7",
-        "align": "0x3614aa93cc8a5522537a93fb1ab5fd41cee878a550b61ba2c0fe0756085e449b"
+        "align": "0x52793cf69f7474b857e1423e39aea99dd11462779b3ba575969ddaea161f08cf"
       },
-      "pair": "0xE2fE9E4236B43a7C11bD5EaA566335cF4c05F540"
+      "pair": "0xE2fE9E4236B43a7C11bD5EaA566335cF4c05F540",
+      "before": {
+        "afterdark": "0x238690791925aec66e5c317d37e0dcec4edda772",
+        "market": "0xa294f5b27de99197ee73950bf4c391879159f4cb"
+      },
+      "backup": "0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526"
     },
     "ETH": {
       "name": "Ether",
-      "feed": "0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7",
       "contracts": {
         "coin": {
           "name": "TestCoin",
@@ -146,38 +177,55 @@
             "cETHMock"
           ]
         },
+        "price": {
+          "name": "SignedPrice",
+          "address": "0xfbbc28acc42a025f7ec02dcbbae3cbc1747a7c9f",
+          "tx": "0xd9d11dfe842bf7c6976d81c219eecfd3076cf824466bc5c80fd5fea0dde59168",
+          "block": 150276410,
+          "args": [
+            "0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7",
+            "0x0001a37e7f6fd4ebfa7adf89e91d9ae50bdc3678bfe710d8754a3decc5729fb9",
+            "6",
+            "0x0D59e86990CF7cAF8d4aB38429D96F1AE5b4beBC,0x110D14eFC4b1d98c302B023bB3787d71079955Be,0x2515eC3ca65e5bdC8EdCf2C2e33AB5dDd5F5Edd5,0x3190240813181Be406A95eE7435E539e5b3a58e9,0x3a2d414Fb9C56eD9EEcD2aa3Ce5fcFEF467A7b83,0x418673915C78075459dd822Fc8E4260Cb6958143,0x482d545ce3d0A1813EF32A47544A56F17ee68937,0x89bdd42485DF4750D32ee6C64f160e4a5ef0B02a,0x9a27A0502578604676970310a36Df2F313AAaAa0,0xA3BeF228BDb4886f7ce6025cafA6420fE1d2AE51,0xA728aA2C49eB123e9De0b3a79a9ed727aF289865,0xE0fA0cFCBB9B2b8E863954315fdF0cAFf67B98B6,0xb69dE6773aD119f8f9f13627F9d77FAe20E652B2,0xf03169da06Eb50496295e5e40Ba6c187D43F2d11,0xf9DcE043B039Cd888FE04E43272E473DC58f1fC3,0xfBDb2D338E5C06dd62B0574262d1Cf4b529D0F85"
+          ]
+        },
         "afterdark": {
           "name": "Afterdark",
-          "address": "0xbe476248a84b3247ae2042135c4f93c2593e976d",
-          "tx": "0x5d4614aa9195e2b9811016656e98692c7ab4291a8942edacb0924070bd83e19d",
-          "block": 150256695,
+          "address": "0x74562d104a480ece2f44702f1c51732b2a808604",
+          "tx": "0x1d4e1bde7f335e3be3c816db26ebd0ef12ff76c71ff1cbc4ead1f6128354c962",
+          "block": 150276415,
           "args": [
             "0x7250b60eaf8582e36caf0168a538d93bcf946c3f",
             "0xbD875FBC6048461f703691793049Da082CeF9e78",
-            "0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7",
+            "0xfbbc28acc42a025f7ec02dcbbae3cbc1747a7c9f",
             "0xD99D1c33F9fC3444f8101754aBC46c52416550D1",
             "10800"
           ]
         },
         "market": {
           "name": "TestMarket",
-          "address": "0x22ecefd81b44d43440fd4262580bc390377e0bb7",
-          "tx": "0x4a548a28c3a32a50eaa8c263deae6cdc800ac5344e2319f8eaa46b6ec5b3fcbd",
-          "block": 150257199,
+          "address": "0x25cca3672416a9b91a057b319756bd3c0c921fe8",
+          "tx": "0x4ad870fc701c32d1bb64b6315b571ef08827644a9e2849f903376ef684682fa7",
+          "block": 150276420,
           "args": [
             "0x0F31f21898943ffAAc8D067d0E75837B57D77C87",
             "0x7250b60eaf8582e36caf0168a538d93bcf946c3f",
             "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
-            "0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7"
+            "0xfbbc28acc42a025f7ec02dcbbae3cbc1747a7c9f"
           ]
         }
       },
       "txs": {
         "createPair": "0xb2911a3f3177555975186834c1967b5a3c7c2f409458eed27d92bb5669971d5a",
         "firstLiquidity": "0x0bdce77947c6920033fcc4a9bf0b065c63a0271d529998f9d08d8bf3469ed079",
-        "align": "0x7e56a1d7a919fc27e6a98879b9bacd45306f18c6911aa8d3f6649d61be6b1de1"
+        "align": "0x2d48654b5778a0cee0ef1d36589760ea0a3d9226a89c0fa3a05522f2e02cc505"
       },
-      "pair": "0x0F31f21898943ffAAc8D067d0E75837B57D77C87"
+      "pair": "0x0F31f21898943ffAAc8D067d0E75837B57D77C87",
+      "before": {
+        "afterdark": "0xbe476248a84b3247ae2042135c4f93c2593e976d",
+        "market": "0x22ecefd81b44d43440fd4262580bc390377e0bb7"
+      },
+      "backup": "0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7"
     }
   }
 }

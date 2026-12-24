@@ -32,6 +32,11 @@ ol, ul { list-style: none; }
 .seg { display: flex; border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; }
 .seg button { flex: 1; min-height: 44px; padding: 0 16px; border: 0; background: #fff; font-weight: 600; font-size: 15px; white-space: nowrap; }
 .seg button + button { border-left: 1px solid var(--ink); }
+/* A moving price: a short flash of colour, then back. */
+.rise { animation: rise .9s ease-out; }
+.fall { animation: fall .9s ease-out; }
+@keyframes rise { from { color: #12a150; } }
+@keyframes fall { from { color: #f0483d; } }
 .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
 /* The chart, on the website and in the app. Hollow candle: the price rose. Solid: it fell. */

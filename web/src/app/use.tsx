@@ -5,7 +5,8 @@ import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { useConnect, useConnection, useSwitchChain, useWriteContract } from "wagmi";
 import { injected } from "wagmi/connectors/injected";
 import type { Address, Hex } from "viem";
-import { CHAIN, client, COINS, CUSD, EXPLORER, readCount, readHistory, readOrder, readPrice, APP_ABI, SYMBOLS, type Coin, type Order, type Price, type Sym } from "../lib/chain";
+import { ago, CHAIN, client, COINS, CUSD, EXPLORER, readCount, readHistory, readOrder, readPrice, APP_ABI, SYMBOLS, usd, type Coin, type Order, type Price, type Sym } from "../lib/chain";
+import { watchTicks, type Ticks } from "../lib/ticker";
 import { explain } from "../lib/errors";
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -16,9 +17,16 @@ export async function retry<T>(fn: () => Promise<T>, tries = 6, ms = 1200): Prom
 
 export function usePrices() {
   return useQuery({
-    queryKey: ["prices"], refetchInterval: 15_000,
+    queryKey: ["prices"], refetchInterval: 5_000,
     queryFn: async () => Object.fromEntries(await Promise.all(SYMBOLS.map(async (s) => [s, await readPrice(COINS[s])]))) as Record<Sym, Price>,
   }).data;
+}
+
+/** The market price, once a second. Null until it answers, and again if it stops. */
+export function useTicks() {
+  const [t, set] = useState<Ticks | null>(null);
+  useEffect(() => watchTicks(set), []);
+  return t;
 }
 
 export const useHistory = (sym: Sym) =>
@@ -98,6 +106,18 @@ export function Status({ a }: { a: ReturnType<typeof useAction> }) {
       {a.error && <p className="bad" role="alert">{a.error}</p>}
     </div>
   );
+}
+/** The age of a price, counted every second. */
+export function Ago({ at }: { at: number }) {
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
+  return <>{ago(at)}</>;
+}
+/** A price that flashes green or red when it moves. */
+export function Tick({ value }: { value: number }) {
+  const last = useRef(value), way = useRef("");
+  if (value !== last.current) { way.current = value > last.current ? "rise" : "fall"; last.current = value; }
+  return <span key={value} className={`num ${way.current}`}>{usd(value, 2)}</span>;
 }
 export const Tx = ({ hash, children }: { hash: string; children: ReactNode }) => <a href={`${EXPLORER}/tx/${hash}`} target="_blank" rel="noreferrer">{children}</a>;
 

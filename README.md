@@ -1,29 +1,91 @@
 # Afterdark
 
+[![CI](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml/badge.svg)](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml)
+[![Sourcify](https://img.shields.io/badge/Sourcify-15%2F15%20verified-08773f)](#contracts)
+[![tests](https://img.shields.io/badge/tests-51%20passing-08773f)](#run-it-yourself)
+[![verify](https://img.shields.io/badge/npm%20run%20verify-135%2F135%20checks-08773f)](#check-it-yourself)
+[![live](https://img.shields.io/badge/live-BNB%20Chain%20testnet-0a0a0a)](https://afterdark-trade.vercel.app)
+
 **A stop-loss and a take-profit in one order, hidden until it sells.**
 
-![Afterdark](web/public/og.png)
-
 A stop-loss sells your coin if the price falls too far. A take-profit sells it if the price rises high enough.
-On a public blockchain, others can see both and trade against you. Afterdark encrypts both prices and the
-amount in your browser with [Zama FHE](https://docs.zama.org/protocol). The contract compares them with the
-Chainlink price without opening them. Whichever price is reached first sells the coins.
+On a public blockchain anyone can read both, and trade against you. Afterdark encrypts both prices and the amount in
+your browser with [Zama FHE](https://docs.zama.org/protocol). The contract compares them with Chainlink's price while
+they stay encrypted. The first price that is reached sells the coins.
+
+> **What it means for you.** You hold 0.5 BTC. You want out at $45,700, or at $49,000. Everyone can see that you have
+> an order. Nobody can see either number or the amount, and neither can we.
+
+**[Site](https://afterdark-trade.vercel.app/)** · **[Open the app](https://afterdark-trade.vercel.app/app/)** · [Check it yourself](#check-it-yourself) · [Limits](#limits)
+
+![The Afterdark app: the market, the ticket and what everyone else sees](docs/app.png)
 
 BNB Chain testnet only. Test money only. Unaudited.
+
+## What Afterdark does
+
+- **Both prices in one order, both hidden.** Use only one, and the other is still sent, as an encrypted value that
+  never sells. Nobody can tell.
+- **The contract decides, blind.** It works out "sell this much, or nothing" on encrypted numbers. Only that one number
+  is ever opened. The two prices are never sent for public decryption, not even after the sale.
+- **The price is signed by Chainlink's own nodes,** new about once a minute, and the contract checks the signatures.
+  [The price](#the-price).
+- **Nobody is in charge.** There is no owner, no pause and no upgrade. Anyone can check any order. Only its owner can
+  cancel it.
+
+## Measured
+
+| What | Measured |
+| --- | --- |
+| Check to sale | **7.5 to 10.2 s** over 6 sales on testnet |
+| New Chainlink price | about every **66 s** on its main BNB Chain feeds, over 60 readings of BTC and of ETH |
+| Signatures needed for a price | **6** of Chainlink's 16 nodes, checked on chain for about 100,000 gas |
+| A stranger reading a hidden price or a waiting amount | **refused**, 15 of 15 tries |
+| Contracts verified on Sourcify | **15 of 15** |
+| Tests | **51**: 35 for the contracts, 16 for the web code |
+| `npm run verify`, no key needed | **135 checks**, all passing on 24 Dec 2026 |
+
+## Check it yourself
+
+1. Open [the app](https://afterdark-trade.vercel.app/app/), choose **All orders**, and try to read a waiting one. That is all the public gets.
+2. Open any sale in [Proof](#proof) on BscScan.
+3. Run the check. It reads the contracts, every transaction below and Chainlink's live price from public servers:
+
+```
+cd web && npm ci && npm run verify
+```
+
+## For the judges
+
+| Question | Where to look |
+| --- | --- |
+| Does it need FHE? | The contract has to compare two secret prices with a public one and sell the right amount without learning either. [`check` in `Afterdark.sol`](contracts/contracts/Afterdark.sol) |
+| Is the Zama SDK really used? | Encryption, private reading and the signed answer all go through it. [Where the Zama SDK is used](#where-the-zama-sdk-is-used) |
+| Does it work on BNB Chain? | Three coins, nine orders, six sales on PancakeSwap testnet. [Proof](#proof) |
+| Can the price be faked? | Change one digit and it is refused. [`SignedPrice.sol`](contracts/contracts/SignedPrice.sol) and [its tests](contracts/test/SignedPrice.ts), which use real Chainlink prices |
+| What leaks? | [What is private and what is not](#what-is-private-and-what-is-not) and [Limits](#limits) |
 
 ## How it works
 
 1. **Set your prices.** `place` stores a stop-loss price, a take-profit price and an amount, all encrypted, and
-   locks your coins. If you use only one price, the other is sent as an encrypted value that never sells, so
-   nobody can tell.
-2. **It is checked in secret.** When Chainlink has a new price, anyone can call `check`. The contract computes
-   `select(or(stop reached, profit reached), amount, 0)` on encrypted values.
+   locks your coins.
+2. **It is checked in secret.** Anyone can bring Chainlink's newest signed price and check orders against it. The
+   contract computes `select(or(stop reached, profit reached), amount, 0)` on encrypted values.
 3. **It sells for you.** Zama's network decrypts that single number. `0` means not yet. Anything else is the amount,
    and `resolve` sells it on PancakeSwap. The dollars go back to the owner as a private balance.
 
-The two prices are never sent for public decryption.
+### Where the Zama SDK is used
 
-## What is private and what is not
+| Step | Call | File |
+| --- | --- | --- |
+| Encrypt the two prices and the amount in the browser | `sdk.encrypt` | [`web/src/app/Ticket.tsx`](web/src/app/Ticket.tsx) |
+| Let only the owner read their orders and balance | `sdk.permits.grantPermit`, `sdk.decryption.decryptValues` | [`web/src/app/use.tsx`](web/src/app/use.tsx) |
+| Get the signed answer to a check: wait or sell | `sdk.decryption.decryptPublicValues` | [`web/src/app/Orders.tsx`](web/src/app/Orders.tsx) |
+| The same steps in the scripts | `@zama-fhe/sdk` for Node | [`web/scripts`](web/scripts) |
+
+The contract uses `@fhevm/solidity` for the comparison and OpenZeppelin's ERC-7984 for private balances.
+
+### What is private and what is not
 
 | | Waiting | After it sells |
 | --- | --- | --- |
@@ -37,75 +99,86 @@ The two prices are never sent for public decryption.
 
 Coins are visible when you first move them into the private balance. A small number of users makes guessing easier.
 
-## Where the Zama SDK is used
+## The price
 
-| Step | Call | File |
-| --- | --- | --- |
-| Encrypt the two prices and the amount in the browser | `sdk.encrypt` | [`web/src/app/Ticket.tsx`](web/src/app/Ticket.tsx) |
-| Let only the owner read their orders and balance | `sdk.permits.grantPermit`, `sdk.decryption.decryptValues` | [`web/src/app/use.tsx`](web/src/app/use.tsx) |
-| Get the signed answer to a check: wait or sell | `sdk.decryption.decryptPublicValues` | [`web/src/app/Orders.tsx`](web/src/app/Orders.tsx) |
-| The same steps in the testnet script | `@zama-fhe/sdk` for Node | [`web/scripts/run-order.mjs`](web/scripts/run-order.mjs) |
+Chainlink updates its testnet feeds rarely, sometimes more than an hour apart. Its main BNB Chain feeds update about
+once a minute, and its nodes sign every price. [`SignedPrice.sol`](contracts/contracts/SignedPrice.sol) brings those
+prices to testnet:
 
-The contract uses `@fhevm/solidity` for the comparison and OpenZeppelin's ERC-7984 for private balances.
+- Anyone can bring the newest signed price. The app and the checker do it in the same transaction as the check.
+- The contract checks that 6 of the 16 nodes signed that exact price for that exact coin, the way Chainlink's own
+  contract does.
+- It never goes back to an older price. If the testnet feed is newer, that one is used.
 
-## Contracts on BNB Chain testnet
+The node list was read from prices that Chainlink's own contract accepted
+([`chainlink-nodes.mjs`](web/scripts/chainlink-nodes.mjs)). It is fixed. If Chainlink changes its nodes, the testnet
+feed takes over until we deploy again. We only read the main network and send nothing there. This is our own bridge for
+testnet, not a Chainlink product.
 
-| Coin | Afterdark |
-| --- | --- |
-| BTC | [`0x77154eaedfd682b787feeab5c621368a09f28375`](https://testnet.bscscan.com/address/0x77154eaedfd682b787feeab5c621368a09f28375) |
-| BNB | [`0x238690791925aec66e5c317d37e0dcec4edda772`](https://testnet.bscscan.com/address/0x238690791925aec66e5c317d37e0dcec4edda772) |
-| ETH | [`0xbe476248a84b3247ae2042135c4f93c2593e976d`](https://testnet.bscscan.com/address/0xbe476248a84b3247ae2042135c4f93c2593e976d) |
-
-There is no owner, no pause and no upgrade. The other addresses are in
-[`contracts/deployments/bsc-testnet.json`](contracts/deployments/bsc-testnet.json).
+The number that moves every second on the screen is Binance's public price. It is only shown. It never decides a sale.
 
 ## Proof
 
 For each coin we placed three orders, each with a hidden stop-loss and a hidden take-profit. A second wallet
-ran the checks, then tried to decrypt the hidden prices and was refused.
+ran the checks, then tried to decrypt the hidden numbers and was refused.
 
 | Coin | No price reached | Stop-loss reached | Take-profit reached | Check to sale |
 | --- | --- | --- | --- | --- |
-| BTC | [waited](https://testnet.bscscan.com/tx/0xc20ace52ab7bb9a229ff3517d6a381e3673e2d1e88628847ae5412333fc17349) | [sold 0.5 for $22,923.85](https://testnet.bscscan.com/tx/0x2e8b05452a45be2757150a3d424aa2a0c50dff080a62c642894c4d68383088f5) | [sold 0.25 for $11,594.67](https://testnet.bscscan.com/tx/0xeb8a5a8686d91410edde52ff98d7fe92773db9e4e558ffa4295c64a3f29b6851) | 9.6 s, 9.1 s |
-| BNB | [waited](https://testnet.bscscan.com/tx/0x0f3760ac34a6f5b1f902f1b488139725a8a479f52855b5353bac128ed921a3b9) | [sold 0.5 for $225.69](https://testnet.bscscan.com/tx/0x3a19b0361416b54248209caa70322217a707eb0222c215b7a1a760760a549107) | [sold 0.25 for $112.86](https://testnet.bscscan.com/tx/0xedd0d0e219a92a65a1cf4d61fb08fdacfec19b20abb0e1a8e58e1c4be5492026) | 9.6 s, 9.4 s |
-| ETH | [waited](https://testnet.bscscan.com/tx/0xab32a92cc813e9845fab2211b1e4c7d73d16e0fdab45370d4181770bd9d6b284) | [sold 0.5 for $761.47](https://testnet.bscscan.com/tx/0xf76efa1f4751cf2c282b4de5ab4d70c13c77231bc57dc3dbc1261c71afc5d617) | [sold 0.25 for $380.88](https://testnet.bscscan.com/tx/0x0d7133c1dd20a66b8cd65eea0d50404fc2d59f9e71dd3a00c595e3817c31eb60) | 9.5 s, 8.8 s |
+| BTC | [waited](https://testnet.bscscan.com/tx/0x0c178d2c6cf990b63f61f957774aab800531d8572f9d474e3500b4c9f32c8d4e) | [sold 0.5 for $23,015.45](https://testnet.bscscan.com/tx/0x0e31d0a140b38734ffc2198c0aceeb2f613c9b93c92c84293bddf1a694671515) | [sold 0.25 for $11,632.33](https://testnet.bscscan.com/tx/0x0e31a33f6716d35ddef4924dedc4f0f1a35c3e333b92af914af173ad4cb42ebc) | 10 s, 9.8 s |
+| BNB | [waited](https://testnet.bscscan.com/tx/0x5c63e80ccd11a6a4bff2d5b8fa09b92ea166d1b9f5512a3224eddcd71c4ff89a) | [sold 0.5 for $225.75](https://testnet.bscscan.com/tx/0x54d8b7f4bb2ff1318887f6ebdaeb41830a3811a22b56fa1bc81e07f0920630a5) | [sold 0.25 for $112.89](https://testnet.bscscan.com/tx/0x73fd9c0cf5d10a33d22e5d37915e41b41df1674a87548eaaf83ab4bbdd275e33) | 10.2 s, 10 s |
+| ETH | [waited](https://testnet.bscscan.com/tx/0xcaf860ce3e6f86efc2f7b46429ee51f199a7d7bff4e02fdaa79957f25d46a17f) | [sold 0.5 for $761.22](https://testnet.bscscan.com/tx/0xce74c0e9d5bb306ec9046a1f1051d990ba5089a8aa96332dcf5115b2b3016ff0) | [sold 0.25 for $380.75](https://testnet.bscscan.com/tx/0xb088387b9dc7e0ea6793e62a0b62249d65e1fbfa9378b6b59de18ce1b22fcf95) | 7.5 s, 10.2 s |
 
 The selling orders were set 4% past the market, so one price was already reached when they were placed. They do
-not show a real market move. Every step is in `contracts/deployments/order-run-*.json`.
-
-## Limits
-
-- An order sells only after a check. The checker below runs on a schedule, and anyone can press "Check price" in the app. Between checks, a price can come and go unseen.
-- Each order is checked at most once per Chainlink price. On testnet that can be more than an hour apart.
-- The test coins and the PancakeSwap pools are ours. A helper contract moves the pool to the Chainlink price before a sale.
-- A sale is refused if it would pay less than 97% of the Chainlink price. The owner can retry or cancel and get the coins back.
-- Zama's network holds the decryption key in pieces. You trust that network, not us.
+not show a real market move. Every step is in [`contracts/deployments`](contracts/deployments).
 
 ## The checker
 
-`npm run checker` in `web` does one round: it checks every waiting order that a new high or low could reach, brings
-back Zama's answer, and sells what was reached. It uses only functions anyone may call, so its wallet has no
-special rights and holds only test BNB for fees.
+`npm run checker` in `web` checks every waiting order that a new high or low could reach, brings back Zama's answer,
+and sells what was reached. It uses only functions anyone may call, so its wallet has no special rights and holds only
+test BNB for fees. In one run it [sold the one order that was reached](https://testnet.bscscan.com/tx/0xf0e95974514ac07b6aff54f16e1717ddfcb39c511c7fd7df6527e47939decbdf) 14 seconds after it started, and
+left the others waiting.
 
-In one testnet run it checked 6 waiting orders, [sold the one that was reached](https://testnet.bscscan.com/tx/0xe7c02a094aa8e7c8e7c6a0c7b0c565d3e111994073364eb5352c46726b73af33)
-and left the other 5 waiting, in 41 seconds. That order was placed with its stop-loss already reached.
+[`checker.yml`](.github/workflows/checker.yml) runs it on GitHub. Each run looks every half minute for 25 minutes.
+GitHub can start a scheduled run late, so there can be gaps.
 
-[`.github/workflows/checker.yml`](.github/workflows/checker.yml) runs it every few minutes once the repository has a
-`CHECKER_KEY` secret. GitHub can start scheduled runs late.
+## Contracts
 
-## Run it
+| Coin | Afterdark | SignedPrice |
+| --- | --- | --- |
+| BTC | [`0x536ab1d028d067b94daa3ab2cf18acff3a15e179`](https://testnet.bscscan.com/address/0x536ab1d028d067b94daa3ab2cf18acff3a15e179) | [`0x9866d0bae8fc221b1c8af2cc3fc1b3f873a2cfb6`](https://testnet.bscscan.com/address/0x9866d0bae8fc221b1c8af2cc3fc1b3f873a2cfb6) |
+| BNB | [`0xdec1a9eb47ab01549158b2e490ba5b9f1a9bcd73`](https://testnet.bscscan.com/address/0xdec1a9eb47ab01549158b2e490ba5b9f1a9bcd73) | [`0x7503ad1241b0babd53392f729611c78d6ca76d91`](https://testnet.bscscan.com/address/0x7503ad1241b0babd53392f729611c78d6ca76d91) |
+| ETH | [`0x74562d104a480ece2f44702f1c51732b2a808604`](https://testnet.bscscan.com/address/0x74562d104a480ece2f44702f1c51732b2a808604) | [`0xfbbc28acc42a025f7ec02dcbbae3cbc1747a7c9f`](https://testnet.bscscan.com/address/0xfbbc28acc42a025f7ec02dcbbae3cbc1747a7c9f) |
+
+All 15 contracts are verified on [Sourcify](https://sourcify.dev). The full list is in
+[`bsc-testnet.json`](contracts/deployments/bsc-testnet.json).
+
+## Limits
+
+- An order sells only after a check. Between checks, a price can come and go unseen.
+- Each order is checked at most once per Chainlink price, so about once a minute at best.
+- A sale can come late, and at a different price than the one you set. It is refused if it would pay less than 97% of
+  the newest price the contract has. The owner can retry, or cancel and get the coins back.
+- The contract accepts a price up to 3 hours old. That is loose on purpose, because the testnet backup can be slow.
+- The test coins and the PancakeSwap pools are ours. A helper contract moves the pool to Chainlink's price before a sale.
+- Zama's network holds the decryption key in pieces. You trust that network, not us.
+
+## Run it yourself
 
 ```
-cd contracts && npm ci && npx hardhat test
-cd web && npm ci && npm test && npm run dev
+cd contracts && npm ci && npx hardhat test     # 35 tests
+cd web && npm ci && npm test                   # 16 tests
+npm run dev                                    # the site and the app
+npm run verify                                 # everything above, checked on chain
 ```
 
-| Folder | What is in it |
+## Repository
+
+| Path | What is there |
 | --- | --- |
-| [`contracts/contracts/Afterdark.sol`](contracts/contracts/Afterdark.sol) | The order contract |
-| [`contracts/test/Afterdark.ts`](contracts/test/Afterdark.ts) | Its tests |
-| [`web/src/site`](web/src/site) | The website |
-| [`web/src/app`](web/src/app) | The app |
-| [`web/scripts`](web/scripts) | Deployment and the testnet order run |
+| [`contracts/contracts`](contracts/contracts) | `Afterdark.sol`, the order. `SignedPrice.sol`, the price. `test/` holds the test coins and pool |
+| [`contracts/test`](contracts/test) | The contract tests |
+| [`contracts/deployments`](contracts/deployments) | Every address, every test order, Chainlink's node list |
+| [`web/src/site`](web/src/site), [`web/src/app`](web/src/app) | The website and the app |
+| [`web/scripts`](web/scripts) | Deploy, test orders, the checker, `verify` |
 
-Built for the BNB Privacy Hackathon, Zama track. Apache 2.0.
+Built for the BNB Privacy Hackathon, Zama track. [Apache 2.0](LICENSE).

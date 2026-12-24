@@ -30,6 +30,7 @@ code { white-space: nowrap; font-size: 13.5px; color: var(--mute); }
 .strip dl { display: flex; align-items: center; gap: 34px; padding: 0 28px; }
 .strip dt { color: var(--mute); font-size: 13.5px; }
 .strip dd { font-weight: 560; font-size: 14.5px; }
+.strip dd small { font-weight: 450; font-size: 13px; color: var(--mute); }
 
 .chart { grid-area: chart; position: relative; border-bottom: 1px solid var(--rule); }
 .chart .plot { height: clamp(320px, 52vh, 560px); }

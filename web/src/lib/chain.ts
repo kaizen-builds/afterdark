@@ -2,6 +2,7 @@
 import { createPublicClient, fallback, http, parseAbi, type Address, type Hex } from "viem";
 import { bscTestnet } from "viem/chains";
 
+import { liveHistory, livePrice } from "./live.ts";
 import deployed from "../../../contracts/deployments/bsc-testnet.json";
 
 export const CHAIN = bscTestnet;
@@ -10,12 +11,12 @@ export const RPC = "https://bsc-testnet.bnbchain.org";
 export const SYMBOLS = ["BTC", "BNB", "ETH"] as const;
 export type Sym = (typeof SYMBOLS)[number];
 
-export interface Coin { sym: Sym; name: string; feed: Address; shielded: Address; afterdark: Address; market: Address }
+export interface Coin { sym: Sym; name: string; price: Address; shielded: Address; afterdark: Address; market: Address }
 export const COINS = Object.fromEntries(
   SYMBOLS.map((sym) => {
     const c = deployed.coins[sym];
     return [sym, {
-      sym, name: c.name, feed: c.feed, shielded: c.contracts.shielded.address,
+      sym, name: c.name, price: c.contracts.price.address, shielded: c.contracts.shielded.address,
       afterdark: c.contracts.afterdark.address, market: c.contracts.market.address,
     }];
   }),
@@ -55,9 +56,14 @@ export const MARKET_ABI = parseAbi([
   "function alignAndResolve(address app, uint256 id, uint64 answer, bytes proof)",
   "function alignAndSell(address app, uint256 id)",
 ]);
+export const PRICE_ABI = parseAbi([
+  "struct Signed { bytes32[3] context; bytes report; bytes32[] rs; bytes32[] ss; bytes32 vs; }",
+  "function postAndCheck(Signed s, address app, uint256[] ids)",
+  "error WrongFeed(bytes32 digest)",
+  "error WrongSignatures()",
+]);
 export const FEED_ABI = parseAbi([
   "function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)",
-  "function getRoundData(uint80) view returns (uint80,int256,uint256,uint256,uint80)",
 ]);
 
 export const STATE = ["None", "Waiting", "Checking", "Unsold", "Sold", "Closed"] as const;
@@ -65,22 +71,18 @@ export type StateName = (typeof STATE)[number];
 
 export const client = createPublicClient({ chain: CHAIN, transport: fallback([http(RPC, { batch: true }), http()]) });
 
-export interface Price { roundId: bigint; raw: bigint; usd: number; at: number }
+export interface Price { raw: bigint; usd: number; at: number }
+/** Chainlink's live price. If that cannot be read, the last price our contract was given. */
 export async function readPrice(coin: Coin): Promise<Price> {
-  const r = await client.readContract({ address: coin.feed, abi: FEED_ABI, functionName: "latestRoundData" });
-  return { roundId: r[0], raw: r[1], usd: Number(r[1]) / 1e8, at: Number(r[3]) };
+  try {
+    const { raw, usd, at } = await livePrice(coin.sym);
+    return { raw, usd, at };
+  } catch {
+    const r = await client.readContract({ address: coin.price, abi: FEED_ABI, functionName: "latestRoundData" });
+    return { raw: r[1], usd: Number(r[1]) / 1e8, at: Number(r[3]) };
+  }
 }
-
-/** The feed's own past answers, newest first. A new one comes about every 15 minutes, so 130 cover a day. */
-export async function readHistory(coin: Coin): Promise<{ at: number; usd: number }[]> {
-  const { roundId } = await readPrice(coin);
-  const rounds = await client.multicall({
-    contracts: Array.from({ length: 130 }, (_, i) => ({ address: coin.feed, abi: FEED_ABI, functionName: "getRoundData", args: [roundId - BigInt(i)] }) as const),
-  });
-  const out = rounds.flatMap((r) => (r.status === "success" ? [{ at: Number(r.result[3]), usd: Number(r.result[1]) / 1e8 }] : []));
-  if (!out.length) throw new Error("No past prices came back");
-  return out;
-}
+export const readHistory = (coin: Coin) => liveHistory(coin.sym);
 
 export interface Order {
   coin: Sym; id: number; owner: Address; state: StateName; roundId: bigint; price: number;
@@ -96,7 +98,7 @@ export const readCount = async (coin: Coin) =>
 export const usd = (n: number, digits = n < 10_000 ? 2 : 0) =>
   `$${n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 export const ago = (at: number, now = Date.now() / 1000) => {
-  const m = Math.max(0, Math.round((now - at) / 60));
-  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`;
+  const s = Math.max(0, Math.round(now - at)), m = Math.round(s / 60);
+  return s < 90 ? `${s} s ago` : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`;
 };
 export const short = (h: string, a = 6, b = 4) => `${h.slice(0, a)}…${h.slice(-b)}`;

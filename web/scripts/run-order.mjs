@@ -3,14 +3,15 @@
 //   OWNER_KEY_FILE=… STRANGER_KEY_FILE=… node scripts/run-order.mjs BTC
 import fs from "node:fs";
 import path from "node:path";
+import { signedPrice } from "../src/lib/live.ts";
 import { art, decryptAs, events, feedNow, read, retry, ROOT, send, STATES, wallet } from "./lib.mjs";
 
 const A = wallet(process.env.OWNER_KEY_FILE), B = wallet(process.env.STRANGER_KEY_FILE);
 const d = JSON.parse(fs.readFileSync(path.join(ROOT, "contracts/deployments/bsc-testnet.json"), "utf8"));
 const SYM = process.argv[2] ?? "BTC", c = d.coins[SYM];
 const FILE = path.join(ROOT, `contracts/deployments/order-run-${SYM.toLowerCase()}.json`);
-const app = c.contracts.afterdark.address, shielded = c.contracts.shielded.address, market = c.contracts.market.address;
-const APP = art("Afterdark", "Afterdark").abi, TOKEN = art("ShieldedToken", "ShieldedToken").abi, MARKET = art("test/Testnet", "TestMarket").abi;
+const app = c.contracts.afterdark.address, shielded = c.contracts.shielded.address, market = c.contracts.market.address, feed = c.contracts.price.address;
+const APP = art("Afterdark", "Afterdark").abi, TOKEN = art("ShieldedToken", "ShieldedToken").abi, MARKET = art("test/Testnet", "TestMarket").abi, PRICE = art("SignedPrice", "SignedPrice").abi;
 const out = { chainId: 97, coin: SYM, app, owner: A.address, stranger: B.address, steps: {} };
 const t0 = Date.now();
 const note = (k, v) => { out.steps[k] = v; console.log(((Date.now() - t0) / 1000).toFixed(1) + "s", k, JSON.stringify(v)); };
@@ -18,8 +19,9 @@ const M = 1_000_000n;
 const order = (id) => read(app, APP, "order", [id]);
 const balance = async (token) => { const h = await read(token, TOKEN, "confidentialBalanceOf", [A.address]); return BigInt(h) === 0n ? 0n : BigInt(await decryptAs(A, token, h)); };
 
-const { price } = await feedNow(c.feed);
-note("price", { usd: Number(price) / 1e8 });
+const posted = await send(B, feed, PRICE, "post", [await signedPrice(SYM)]);
+const { price, at } = await feedNow(feed);
+note("price, signed by Chainlink's nodes", { usd: Number(price) / 1e8, secondsOld: Math.round(Date.now() / 1000) - at, tx: posted.transactionHash, gas: Number(posted.gasUsed) });
 note("faucet", { tx: (await send(A, market, MARKET, "faucet", [3n * 10n ** 18n])).transactionHash, amount: `3 ${SYM}, already shielded` });
 const coinBefore = await balance(shielded);
 note("allow", { tx: (await send(A, shielded, TOKEN, "setOperator", [app, 281474976710655n])).transactionHash });
@@ -33,7 +35,7 @@ async function place(units, low, high) {
 }
 async function round(id) {
   const t = Date.now();
-  const c = await send(B, app, APP, "check", [[id]]); // a stranger can run every step
+  const c = await send(B, feed, PRICE, "postAndCheck", [await signedPrice(SYM), app, [id]]); // a stranger can run every step
   const { request } = await order(id);
   const h = events(APP, c, "Checked")[0].request;
   if (h !== request) console.log("node lagged, using the event");

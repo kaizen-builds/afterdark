@@ -13,10 +13,10 @@ import { createConfig } from "@zama-fhe/sdk/viem";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const RPC = process.env.RPC_BSC_TESTNET ?? "https://bsc-testnet.bnbchain.org";
 export const COINS = {
-  // Chainlink price feeds on BSC testnet
-  BTC: { name: "Bitcoin", feed: "0x5741306c21795FdCBb9b265Ea0255F499DFe515C" },
-  BNB: { name: "BNB", feed: "0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526" },
-  ETH: { name: "Ether", feed: "0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7" },
+  // Chainlink's own price feeds on BSC testnet. They are only the backup now: see SignedPrice.sol.
+  BTC: { name: "Bitcoin", backup: "0x5741306c21795FdCBb9b265Ea0255F499DFe515C" },
+  BNB: { name: "BNB", backup: "0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526" },
+  ETH: { name: "Ether", backup: "0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7" },
 };
 export const ROUTER = "0xD99D1c33F9fC3444f8101754aBC46c52416550D1"; // PancakeSwap v2, BSC testnet
 export const USD = "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC"; // Zama's USDCMock
@@ -37,6 +37,13 @@ export const APP_ABI = parseAbi([
   "error AlreadyChecked(uint256 id, uint80 roundId)",
   "error StalePrice(uint256 updatedAt)",
   "error WrongState(uint256 id)",
+]);
+export const PRICE_ABI = parseAbi([
+  "struct Signed { bytes32[3] context; bytes report; bytes32[] rs; bytes32[] ss; bytes32 vs; }",
+  "function post(Signed s)",
+  "function postAndCheck(Signed s, address app, uint256[] ids)",
+  "error WrongFeed(bytes32 digest)",
+  "error WrongSignatures()",
 ]);
 export const MARKET_ABI = parseAbi([
   "function alignAndResolve(address app, uint256 id, uint64 answer, bytes proof)",

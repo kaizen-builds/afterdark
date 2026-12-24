@@ -9,14 +9,15 @@ const w = wallet(process.env.DEPLOYER_KEY_FILE);
 const FILE = path.join(ROOT, "contracts/deployments/bsc-testnet.json");
 const d = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8"))
   : { chainId: 97, router: ROUTER, usd: USD, cUSD: CUSD, maxPriceAge: Number(MAX_PRICE_AGE), coins: {} };
+const NODES = JSON.parse(fs.readFileSync(path.join(ROOT, "contracts/deployments/chainlink-nodes.json"), "utf8")); // from chainlink-nodes.mjs
 const save = () => fs.writeFileSync(FILE, JSON.stringify(d, null, 2) + "\n");
 const FACTORY = parseAbi(["function factory() view returns (address)", "function getPair(address,address) view returns (address)", "function createPair(address,address) returns (address)"]);
 const PAIR = parseAbi(["function mint(address) returns (uint256)", "function getReserves() view returns (uint112,uint112,uint32)", "function token0() view returns (address)"]);
 const MINT = parseAbi(["function mint(address,uint256)"]);
 const factory = await read(ROUTER, FACTORY, "factory");
 
-for (const [sym, { name, feed }] of Object.entries(COINS)) {
-  const c = (d.coins[sym] ??= { name, feed, contracts: {}, txs: {} });
+for (const [sym, { name, backup }] of Object.entries(COINS)) {
+  const c = (d.coins[sym] ??= { name, backup, contracts: {}, txs: {} });
   const deploy = async (key, file, contract, args) => {
     if (c.contracts[key]) return c.contracts[key].address;
     const a = art(file, contract);
@@ -27,6 +28,8 @@ for (const [sym, { name, feed }] of Object.entries(COINS)) {
   };
   const coin = await deploy("coin", "test/Testnet", "TestCoin", [`${name} (Mock)`, `${sym}Mock`]);
   const shielded = await deploy("shielded", "ShieldedToken", "ShieldedToken", [coin, `Confidential ${name} (Mock)`, `c${sym}Mock`]);
+  const { digest, needed, signers } = NODES[sym];
+  const feed = await deploy("price", "SignedPrice", "SignedPrice", [backup, digest, BigInt(needed), signers]);
   await deploy("afterdark", "Afterdark", "Afterdark", [shielded, CUSD, feed, ROUTER, MAX_PRICE_AGE]);
   let pair = await read(factory, FACTORY, "getPair", [coin, USD]);
   if (BigInt(pair) === 0n) {

@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { parseEventLogs } from "viem";
-import { ago, APP_ABI, client, COINS, CUSD, MARKET_ABI, MAX_PRICE_AGE, short, TOKEN_ABI, usd, type Order, type Price, type StateName, type Sym } from "../lib/chain";
+import { APP_ABI, client, COINS, CUSD, MARKET_ABI, MAX_PRICE_AGE, PRICE_ABI, short, TOKEN_ABI, usd, type Order, type Price, type StateName, type Sym } from "../lib/chain";
 import { NO_HIGH, NO_LOW, units } from "../lib/amount";
-import { retry, Status, SwitchButton, Tx, useAction, useMe, useMyOrders, useRead, useRefresh, useSend, useStreet } from "./use";
+import { signedPrice, type Signed } from "../lib/live";
+import { Ago, retry, Status, SwitchButton, Tx, useAction, useMe, useMyOrders, useRead, useRefresh, useSend, useStreet } from "./use";
 
 type Prices = Record<Sym, Price> | undefined;
 type Secret = { amount: bigint; low: bigint; high: bigint };
@@ -19,8 +20,13 @@ function useCheck() {
     const coin = COINS[o.coin], ids = [BigInt(o.id)];
     let request = o.request;
     if (o.state === "Waiting") {
+      say("Getting Chainlink's latest signed price");
+      // Without it the order is still checked, against the last price the contract was given.
+      const signed: Signed | null = await retry(() => signedPrice(o.coin), 3, 1500).catch(() => null);
       say("Step 1 of 2: compare the prices. Confirm in your wallet");
-      const r = await send({ address: coin.afterdark, abi: APP_ABI, functionName: "check", args: [ids] });
+      const r = await send(signed
+        ? { address: coin.price, abi: PRICE_ABI, functionName: "postAndCheck", args: [signed, coin.afterdark, ids] }
+        : { address: coin.afterdark, abi: APP_ABI, functionName: "check", args: [ids] });
       request = parseEventLogs({ abi: APP_ABI, logs: r.logs, eventName: "Checked" })[0]!.args.request;
     }
     say("Zama is reading the answer: sell or wait");
@@ -41,7 +47,7 @@ function useCheck() {
 function Row({ o, now, mine, secret }: { o: Order; now: Price | undefined; mine: boolean; secret?: Secret | undefined }) {
   const a = useAction(), check = useCheck(), send = useSend(), refresh = useRefresh();
   const { connected, wrong } = useMe();
-  const coin = COINS[o.coin], same = !!now && o.state === "Waiting" && o.roundId === now.roundId;
+  const coin = COINS[o.coin], same = !!now && o.state === "Waiting" && Number(o.roundId) >= now.at;
   const stale = !!now && Date.now() / 1000 - now.at > MAX_PRICE_AGE;
   const act = (label: string, address: `0x${string}`, abi: readonly unknown[], functionName: string, args: readonly unknown[], done: string) =>
     a.run(`${label}. Confirm in your wallet`, async () => { await send({ address, abi, functionName, args }); await refresh(); return done; });
@@ -64,8 +70,8 @@ function Row({ o, now, mine, secret }: { o: Order; now: Price | undefined; mine:
       </div>
       <div className="note">
         {empty && <p className="bad">This order locked nothing, because the wallet held less than the amount asked for. Cancel it and place it again.</p>}
-        {live && connected && same && <p className="hint">Checked at {usd(o.price)}. The next check opens when Chainlink posts a new price. The last one was {ago(now.at)}.</p>}
-        {stale && o.state === "Waiting" && <p className="hint">Chainlink's last price is {ago(now.at)}. Checks pause after 3 hours without one.</p>}
+        {live && connected && same && <p className="hint">Checked at {usd(o.price)}. The next check opens at Chainlink's next price, usually in about a minute.</p>}
+        {stale && o.state === "Waiting" && <p className="hint">Chainlink's last price is <Ago at={now.at} />. Checks pause after 3 hours without one.</p>}
         <Status a={a} />
       </div>
     </li>

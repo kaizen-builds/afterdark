@@ -1,6 +1,8 @@
 // The arithmetic behind the price chart. No drawing here, so it can be tested.
 export interface Point { at: number; usd: number }
 export const DAY = 86_400;
+/** The chart ends at the next half hour, so finished candles stay still while the last one moves. */
+export const edge = (now = Date.now() / 1000) => Math.ceil(now / 1800) * 1800;
 
 /** Readings from the last 24 hours, oldest first, held flat up to now. */
 export function lastDay(points: Point[], now: number): Point[] {

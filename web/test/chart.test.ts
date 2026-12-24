@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { candles, change, DAY, lastDay, range, signed, ticks } from "../src/lib/chart.ts";
+import nodes from "../../contracts/deployments/chainlink-nodes.json" with { type: "json" };
+import { readTicks } from "../src/lib/ticker.ts";
+import { signedAt, type Signed } from "../src/lib/live.ts";
+import { candles, change, DAY, edge, lastDay, range, signed, ticks } from "../src/lib/chart.ts";
 
 const now = 1_000_000;
 test("only the last 24 hours, starting from the price that was in force", () => {
@@ -30,4 +33,20 @@ test("candles open where the last one closed, and stay flat when no price came",
   ]);
   assert.equal(signed(change(day)), "+10.00%");
   assert.equal(signed(-1.234), "-1.23%");
+});
+test("the time inside a real signed Chainlink price is read correctly", () => {
+  for (const n of Object.values(nodes)) {
+    const at = signedAt(n.sample as unknown as Signed);
+    assert.ok(at > Date.UTC(2026, 11, 24) / 1000 && at < Date.UTC(2026, 11, 26) / 1000, String(at));
+  }
+});
+test("the market price is taken only when all three coins came back", () => {
+  const rows = [{ symbol: "ETHUSDT", price: "1528.30" }, { symbol: "BTCUSDT", price: "47137.57000000" }, { symbol: "BNBUSDT", price: "453.1" }];
+  assert.deepEqual(readTicks(rows), { BTC: 47137.57, BNB: 453.1, ETH: 1528.3 });
+  assert.throws(() => readTicks(rows.slice(1)));
+  assert.throws(() => readTicks([...rows.slice(1), { symbol: "ETHUSDT", price: "0" }]));
+});
+test("finished candles stay still while the last one moves", () => {
+  assert.equal(edge(1_800_001), 1_801_800);
+  assert.equal(edge(1_800_900), edge(1_801_700));
 });

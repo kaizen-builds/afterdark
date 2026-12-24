@@ -1,10 +1,12 @@
 // Wallet, network and contract errors in one plain sentence.
 import { BaseError, ContractFunctionRevertedError, decodeErrorResult, UserRejectedRequestError } from "viem";
-import { APP_ABI } from "./chain";
+import { APP_ABI, PRICE_ABI } from "./chain";
 
 const NAMED: Record<string, string> = {
   AlreadyChecked: "This order was already checked at the current price. Wait for Chainlink's next price.",
   StalePrice: "Chainlink has not posted a price for over 3 hours, so checks are paused. Your coins are safe.",
+  WrongFeed: "Chainlink changed the nodes that sign its price, so this one could not be used. Your coins are safe.",
+  WrongSignatures: "Chainlink's signatures on this price did not match, so it was refused. Try again.",
   BadPrice: "The price feed gave no usable price. Your coins are safe.",
   WrongState: "Someone already did this step. The page will catch up in a few seconds.",
   NotOwner: "Only the wallet that placed this order can do that.",
@@ -20,7 +22,7 @@ const PLAIN: [RegExp, string][] = [
 ];
 const nameIn = (text: string) => {
   for (const hex of text.match(/0x[0-9a-fA-F]{8,}/g) ?? [])
-    try { return decodeErrorResult({ abi: APP_ABI, data: hex as `0x${string}` }).errorName; } catch { /* not ours */ }
+    try { return decodeErrorResult({ abi: [...APP_ABI, ...PRICE_ABI], data: hex as `0x${string}` }).errorName; } catch { /* not ours */ }
   return Object.keys(NAMED).find((n) => new RegExp(`\\b${n}\\b`).test(text));
 };
 
