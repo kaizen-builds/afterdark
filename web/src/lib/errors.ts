@@ -1,6 +1,6 @@
 // Wallet, network and contract errors in one plain sentence.
 import { BaseError, ContractFunctionRevertedError, decodeErrorResult, UserRejectedRequestError } from "viem";
-import { APP_ABI, PRICE_ABI } from "./chain";
+import { APP_ABI, PRICE_ABI } from "./chain.ts";
 
 const NAMED: Record<string, string> = {
   AlreadyChecked: "This order was already checked at the current price. Wait for Chainlink's next price.",
@@ -27,6 +27,9 @@ const nameIn = (text: string) => {
 };
 
 export function explain(e: unknown): string {
+  // Zama's SDK wraps the wallet's own error, so look inside for a "no" first.
+  for (let x = e as { cause?: unknown; code?: number; name?: string } | null | undefined, n = 0; x && n < 8; x = x.cause as typeof x, n++)
+    if (x.code === 4001 || x.name === "UserRejectedRequestError") return PLAIN[1]![1];
   if (e instanceof BaseError && e.walk((x) => x instanceof UserRejectedRequestError)) return PLAIN[1]![1];
   if (e instanceof BaseError) {
     const r = e.walk((x) => x instanceof ContractFunctionRevertedError);
@@ -37,5 +40,5 @@ export function explain(e: unknown): string {
   const text = e instanceof BaseError ? `${e.name} ${e.shortMessage} ${e.details ?? ""} ${e.message}` : `${(e as Error | null)?.name ?? ""} ${(e as Error | null)?.message ?? e}`;
   const n = nameIn(text);
   if (n && NAMED[n]) return NAMED[n];
-  return PLAIN.find(([re]) => re.test(text))?.[1] ?? (e instanceof BaseError ? e.shortMessage : text.trim()).split("\n")[0]!;
+  return PLAIN.find(([re]) => re.test(text))?.[1] ?? (e instanceof BaseError ? e.shortMessage : (e as Error | null)?.message || text.trim()).split("\n")[0]!;
 }

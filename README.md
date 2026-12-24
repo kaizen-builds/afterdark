@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml/badge.svg)](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml)
 [![Sourcify](https://img.shields.io/badge/Sourcify-15%2F15%20verified-08773f)](#contracts)
-[![tests](https://img.shields.io/badge/tests-52%20passing-08773f)](#run-it-yourself)
-[![verify](https://img.shields.io/badge/npm%20run%20verify-135%2F135%20checks-08773f)](#check-it-yourself)
+[![tests](https://img.shields.io/badge/tests-53%20passing-08773f)](#run-it-yourself)
+[![verify](https://img.shields.io/badge/npm%20run%20verify-138%2F138%20checks-08773f)](#check-it-yourself)
 [![live](https://img.shields.io/badge/live-BNB%20Chain%20testnet-0a0a0a)](https://afterdark-trade.vercel.app)
 
 **A stop-loss and a take-profit in one order, hidden until it sells.**
@@ -14,7 +14,8 @@ your browser with [Zama FHE](https://docs.zama.org/protocol). The contract compa
 they stay encrypted. The first price that is reached sells the coins.
 
 > **What it means for you.** You hold 0.5 BTC. You want out at $45,700, or at $49,000. Everyone can see that you have
-> an order. Nobody can see either number or the amount, and neither can we.
+> an order. Nobody can see either number or the amount. We hold no key either: it is split between 13 operators in
+> Zama's network, and you trust them not to join up.
 
 **[Site](https://afterdark-trade.vercel.app/)** · **[Open the app](https://afterdark-trade.vercel.app/app/)** · [Check it yourself](#check-it-yourself) · [Limits](#limits)
 
@@ -42,8 +43,8 @@ BNB Chain testnet only. Test money only. Unaudited.
 | Signatures needed for a price | **6** of Chainlink's 16 nodes, checked on chain for about 100,000 gas |
 | A stranger reading a hidden price or a waiting amount | **refused**, 15 of 15 tries |
 | Contracts verified on Sourcify | **15 of 15** |
-| Tests | **52**: 35 for the contracts, 17 for the web code |
-| `npm run verify`, no key needed | **135 checks**, all passing on 24 Dec 2026 |
+| Tests | **53**: 35 for the contracts, 18 for the web code |
+| `npm run verify`, no key needed | **138 checks**, all passing on 24 Dec 2026 |
 
 ## Check it yourself
 
@@ -72,7 +73,10 @@ cd web && npm ci && npm run verify
 2. **It is checked in secret.** Anyone can bring Chainlink's newest signed price and check orders against it. The
    contract computes `select(or(stop reached, profit reached), amount, 0)` on encrypted values.
 3. **It sells for you.** Zama's network decrypts that single number. `0` means not yet. Anything else is the amount,
-   and `resolve` sells it on PancakeSwap. The dollars go back to the owner as a private balance.
+   and `resolve` sells it on PancakeSwap. The owner is paid in cUSDC, which is USDC with
+   a hidden balance.
+4. **You take it out.** `Withdraw` in the app turns cUSDC into plain USDC in your wallet, in two transactions. That
+   amount is public.
 
 ### Where the Zama SDK is used
 
@@ -81,6 +85,7 @@ cd web && npm ci && npm run verify
 | Encrypt the two prices and the amount in the browser | `sdk.encrypt` | [`web/src/app/Ticket.tsx`](web/src/app/Ticket.tsx) |
 | Let only the owner read their orders and balance | `sdk.permits.grantPermit`, `sdk.decryption.decryptValues` | [`web/src/app/use.tsx`](web/src/app/use.tsx) |
 | Get the signed answer to a check: wait or sell | `sdk.decryption.decryptPublicValues` | [`web/src/app/Orders.tsx`](web/src/app/Orders.tsx) |
+| Withdraw cUSDC as plain USDC, and finish one that was interrupted | `unshieldAll`, `getPendingUnshield`, `resumeUnshield` | [`web/src/app/Orders.tsx`](web/src/app/Orders.tsx) |
 | The same steps in the scripts | `@zama-fhe/sdk` for Node | [`web/scripts`](web/scripts) |
 
 The contract uses `@fhevm/solidity` for the comparison and OpenZeppelin's ERC-7984 for private balances.
@@ -139,7 +144,8 @@ test BNB for fees. In one run it [sold the one order that was reached](https://t
 left the others waiting.
 
 [`checker.yml`](.github/workflows/checker.yml) runs it on GitHub. Each run looks every half minute for 25 minutes.
-GitHub can start a scheduled run late, so there can be gaps.
+GitHub can start a scheduled run late, so there can be gaps. As of 24 Dec 2026 we have only seen it run there when
+started by hand.
 
 ## Contracts
 
@@ -159,14 +165,16 @@ All 15 contracts are verified on [Sourcify](https://sourcify.dev). The full list
 - A sale can come late, and at a different price than the one you set. It is refused if it would pay less than 97% of
   the newest price the contract has. The owner can retry, or cancel and get the coins back.
 - The contract accepts a price up to 3 hours old. That is loose on purpose, because the testnet backup can be slow.
-- The test coins and the PancakeSwap pools are ours. A helper contract moves the pool to Chainlink's price before a sale.
-- Zama's network holds the decryption key in pieces. You trust that network, not us.
+- The test BTC, BNB, ETH and the PancakeSwap pools are ours. The USDC and cUSDC are Zama's test versions. None of it is
+  worth anything. A helper contract moves the pool to Chainlink's price before a sale.
+- Zama's network holds the decryption key in pieces, with 13 operators. The contract accepts an answer signed by 7 of
+  them. If enough of them worked together they could read an order. You trust them, not us.
 
 ## Run it yourself
 
 ```
 cd contracts && npm ci && npx hardhat test     # 35 tests
-cd web && npm ci && npm test                   # 17 tests
+cd web && npm ci && npm test                   # 18 tests
 npm run dev                                    # the site and the app
 npm run verify                                 # everything above, checked on chain
 ```

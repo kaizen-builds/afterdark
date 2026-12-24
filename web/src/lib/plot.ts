@@ -3,8 +3,8 @@ import { range, ticks, type Candle } from "./chart";
 import { usd } from "./chain";
 
 export type Side = "high" | "low";
-/** `least` is how much room the scale always leaves around the price; `dates` shows days instead of hours. */
-export interface Scene { bars: Candle[]; least?: number; dates?: boolean; low: number | null; high: number | null; sealed?: boolean; locked?: boolean }
+/** `key` names what is shown; `least` and `reach` set the scale (see range); `dates` shows days instead of hours. */
+export interface Scene { bars: Candle[]; key?: string; least?: number; reach?: number; dates?: boolean; low: number | null; high: number | null; sealed?: boolean; locked?: boolean }
 const NAME = { high: "Take-profit", low: "Stop-loss" }, SIDES = ["high", "low"] as const;
 const TOP = 8, FOOT = 28, GAP = 0.005; // a dragged line stays half a percent off the market
 
@@ -15,12 +15,12 @@ export function mountPlot(box: HTMLElement, onMove: (side: Side, usd: number) =>
   const svg = $<SVGSVGElement>("svg"), tip = $<HTMLElement>(".tip"), mkt = $<HTMLElement>(".mkt");
   const line = { high: $<HTMLElement>(".ln.high"), low: $<HTMLElement>(".ln.low") };
   const grip = { high: $<HTMLButtonElement>(".high button"), low: $<HTMLButtonElement>(".low button") };
-  let scene: Scene = { bars: [], low: null, high: null }, held: { lo: number; hi: number } | null = null, hover: number | null = null;
+  let scene: Scene = { bars: [], low: null, high: null }, held: { lo: number; hi: number } | null = null, hover: number | null = null, wide = false;
 
   const now = () => scene.bars.at(-1)!.close;
   const clock = (at: number) => (scene.dates ? new Date(at * 1000).toLocaleDateString([], { day: "numeric", month: "short" }) : new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
   function scale() {
-    const { lo, hi } = held ?? range([...scene.bars.flatMap((b) => [{ at: b.at, usd: b.high }, { at: b.at, usd: b.low }]), { at: 0, usd: now() }], [scene.low, scene.high], scene.least);
+    const { lo, hi } = held ?? range([...scene.bars.flatMap((b) => [{ at: b.at, usd: b.high }, { at: b.at, usd: b.low }]), { at: 0, usd: now() }], [scene.low, scene.high], scene.least, wide ? Infinity : scene.reach);
     const W = box.clientWidth, H = box.clientHeight, base = H - FOOT, right = W - parseFloat(getComputedStyle(box).getPropertyValue("--side"));
     return { lo, hi, W, H, base, right, y: (v: number) => TOP + ((hi - v) / (hi - lo)) * (base - TOP), back: (y: number) => hi - ((y - TOP) / (base - TOP)) * (hi - lo) };
   }
@@ -33,7 +33,8 @@ export function mountPlot(box: HTMLElement, onMove: (side: Side, usd: number) =>
     const taken = [now(), ...(scene.sealed ? [] : [scene.low, scene.high])].flatMap((v) => (v === null ? [] : [Math.min(base - 14, Math.max(TOP + 12, y(v)))]));
     const t0 = bars[0]!.at, t1 = bars.at(-1)!.at;
     if (hover !== null && hover >= bars.length) hover = null;
-    const zones = scene.sealed ? "" : SIDES.map((k) => {
+    const crossed = scene.low !== null && scene.high !== null && scene.low >= scene.high;
+    const zones = scene.sealed || crossed ? "" : SIDES.map((k) => {
       const v = scene[k];
       if (v === null || v > hi || v < lo) return "";
       return `<rect class="zone-${k}" width="${right}" y="${k === "high" ? 0 : y(v)}" height="${k === "high" ? y(v) : base - y(v)}"/>`;
@@ -60,7 +61,7 @@ export function mountPlot(box: HTMLElement, onMove: (side: Side, usd: number) =>
       grip[k].querySelector("b")!.textContent = NAME[k] + far;
       line[k].querySelector(".at b")!.textContent = usd(v);
       grip[k].disabled = !!scene.sealed || !!scene.locked;
-      const ends = k === "high" ? [now() * (1 + GAP), Math.max(hi, v)] : [Math.min(lo, v), now() * (1 - GAP)];
+      const ends = k === "high" ? [Math.min(now() * (1 + GAP), v), Math.max(hi, v)] : [Math.min(lo, v), Math.max(now() * (1 - GAP), v)];
       for (const [name, value] of Object.entries({ valuenow: v, valuetext: usd(v), valuemin: Math.round(ends[0]!), valuemax: Math.round(ends[1]!) })) grip[k].setAttribute(`aria-${name}`, String(value));
     }
     tip.hidden = hover === null;
@@ -70,27 +71,33 @@ export function mountPlot(box: HTMLElement, onMove: (side: Side, usd: number) =>
       tip.style.left = `${x > right / 2 ? Math.max(0, x - 176) : x + 16}px`;
     }
   }
-  const put = (k: Side, v: number) => {
-    const { lo, hi } = scale();
-    onMove(k, k === "high" ? Math.min(hi, Math.max(now() * (1 + GAP), v)) : Math.max(lo, Math.min(now() * (1 - GAP), v)));
-  };
+  /** Keeps a line on its own side of the market, but never pulls it away from the price it `had` when it was picked up. */
+  const put = (k: Side, v: number, had: number) =>
+    onMove(k, k === "high" ? Math.max(Math.min(now() * (1 + GAP), had), v) : Math.max(Math.min(now() * 0.01, had), Math.min(Math.max(now() * (1 - GAP), had), v)));
 
   for (const k of SIDES) {
-    let from = 0;
+    let from = 0, had = 0, start = 0, moved = false;
     const g = grip[k], top = () => box.getBoundingClientRect().top;
     g.addEventListener("pointerdown", (e) => {
       if (g.disabled) return;
       const { lo, hi, y } = scale();
-      held = { lo, hi }; hover = null; // the scale must not move under the finger
+      hover = null; had = scene[k]!; start = e.clientY; moved = false;
+      if (had < lo || had > hi) { wide = true; draw(); return; } // off the chart: show where it really is first
+      held = { lo, hi }; // the scale must not move under the finger
       g.setPointerCapture(e.pointerId);
-      from = e.clientY - (top() + Math.min(y(lo), Math.max(TOP, y(scene[k]!))));
+      from = e.clientY - (top() + y(had));
       draw();
     });
-    g.addEventListener("pointermove", (e) => { if (g.hasPointerCapture(e.pointerId)) put(k, scale().back(e.clientY - from - top())); });
+    g.addEventListener("pointermove", (e) => { 
+      if (!g.hasPointerCapture(e.pointerId) || (!moved && Math.abs(e.clientY - start) < 3)) return; // a press alone changes nothing
+      moved = true;
+      const { lo, hi, back } = scale();
+      put(k, Math.min(hi, Math.max(lo, back(e.clientY - from - top()))), had);
+    });
     for (const end of ["pointerup", "pointercancel"] as const) g.addEventListener(end, () => { held = null; draw(); });
     g.addEventListener("keydown", (e) => {
       const d = e.key === "ArrowUp" || e.key === "ArrowRight" ? 1 : e.key === "ArrowDown" || e.key === "ArrowLeft" ? -1 : 0;
-      if (d && !g.disabled) { e.preventDefault(); put(k, scene[k]! + d * now() * GAP); }
+      if (d && !g.disabled) { e.preventDefault(); put(k, scene[k]! + d * now() * GAP, scene[k]!); }
     });
   }
   const look = (e: PointerEvent) => {
@@ -104,5 +111,5 @@ export function mountPlot(box: HTMLElement, onMove: (side: Side, usd: number) =>
   box.addEventListener("pointerleave", () => { hover = null; draw(); });
   const watch = new ResizeObserver(draw);
   watch.observe(box);
-  return { set(s: Scene) { scene = s; draw(); }, stop() { watch.disconnect(); box.innerHTML = ""; } };
+  return { set(s: Scene) { if (s.key !== scene.key) wide = false; scene = s; draw(); }, stop() { watch.disconnect(); box.innerHTML = ""; } };
 }

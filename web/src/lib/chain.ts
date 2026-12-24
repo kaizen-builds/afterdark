@@ -3,7 +3,7 @@ import { createPublicClient, fallback, http, parseAbi, type Address, type Hex } 
 import { bscTestnet } from "viem/chains";
 
 import { liveHistory, livePrice } from "./live.ts";
-import deployed from "../../../contracts/deployments/bsc-testnet.json";
+import deployed from "../../../contracts/deployments/bsc-testnet.json" with { type: "json" };
 
 export const CHAIN = bscTestnet;
 export const EXPLORER = "https://testnet.bscscan.com";

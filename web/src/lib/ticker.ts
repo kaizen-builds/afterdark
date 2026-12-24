@@ -3,15 +3,17 @@
 import type { Candle } from "./chart.ts";
 import type { LiveSym } from "./live.ts";
 
-export type Ticks = Record<LiveSym, number>;
+/** One coin now, and how it moved over the last 24 hours. The website and the app both use this. */
+export interface Quote { usd: number; change: number; high: number; low: number }
+export type Ticks = Record<LiveSym, Quote>;
 const API = "https://data-api.binance.vision/api/v3";
-const URL = `${API}/ticker/price?symbols=${encodeURIComponent('["BTCUSDT","BNBUSDT","ETHUSDT"]')}`;
+const URL = `${API}/ticker/24hr?type=MINI&symbols=${encodeURIComponent('["BTCUSDT","BNBUSDT","ETHUSDT"]')}`;
 
-export function readTicks(rows: { symbol: string; price: string }[]): Ticks {
-  const of = (s: LiveSym) => {
-    const n = Number(rows.find((r) => r.symbol === `${s}USDT`)?.price);
-    if (!(n > 0)) throw new Error(`No ${s} price`);
-    return n;
+export function readTicks(rows: { symbol: string; lastPrice: string; openPrice: string; highPrice: string; lowPrice: string }[]): Ticks {
+  const of = (s: LiveSym): Quote => {
+    const r = rows.find((x) => x.symbol === `${s}USDT`), [usd, open, high, low] = [r?.lastPrice, r?.openPrice, r?.highPrice, r?.lowPrice].map(Number) as [number, number, number, number];
+    if (![usd, open, high, low].every((n) => n > 0)) throw new Error(`No ${s} price`);
+    return { usd, change: (usd / open - 1) * 100, high, low };
   };
   return { BTC: of("BTC"), BNB: of("BNB"), ETH: of("ETH") };
 }

@@ -28,7 +28,7 @@
   <div class="say">
     <h1>Your price stays hidden until it sells.</h1>
     <div>
-      <p>On a public blockchain, anyone can read your stop&#8209;loss and take&#8209;profit. Afterdark keeps both encrypted, and the amount too, until the order sells. We can’t read them either.</p>
+      <p>On a public blockchain, anyone can read your stop&#8209;loss and take&#8209;profit. Afterdark keeps both encrypted, and the amount too, until the order sells. We hold no key to read them. The key is split between 13 operators in Zama’s network, and you trust them not to join up.</p>
       <div class="acts"><a class="btn main" href="/app/">Place a hidden order</a><a class="btn" href="#leak">See the leak</a></div>
     </div>
   </div>
@@ -42,7 +42,7 @@
       <a class="btn main" id="place" href="/app/">Use these prices</a>
     </div>
   </div>
-  <div class="src"><p><b id="age">Reading the price…</b> It decides when an order sells. The moving price is Binance's, every second. Nothing you do here is sent anywhere.</p><p><b>Checks run by themselves.</b> They can start late, and anyone can start one by hand.</p></div>
+  <div class="src"><p><b id="age">Reading the price…</b> It decides when an order sells. The moving price is Binance's, every second. Nothing you do here is sent anywhere.</p><p><b>An order sells only after a check.</b> Our checker can start late. Anyone with a wallet can also press "Check price" on a <a href="/app/#/all">waiting order</a>.</p></div>
 </section>
 
 <section class="leak" id="leak">
@@ -59,7 +59,7 @@
     <li><small>Your browser, with the Zama SDK</small><h3>Encrypt</h3><p>Pick a coin, an amount and your prices. They are encrypted before anything is sent.</p></li>
     <li><small>Your wallet, on BNB Chain</small><h3>Lock</h3><p>One transaction locks your coins in the contract, behind the hidden prices.</p></li>
     <li><small>Chainlink price, Zama encryption</small><h3>Check</h3><p>When Chainlink has a new price, our checker asks the contract to look. Anyone else can ask too. The contract compares it with yours while they stay encrypted, and says only: wait, or sell this much.</p></li>
-    <li><small>PancakeSwap</small><h3>Sell</h3><p>If a price was reached at the check, your coins are sold. The dollars land in your private balance.</p></li>
+    <li><small>PancakeSwap</small><h3>Sell</h3><p>If a price was reached at the check, your coins are sold. You are paid in cUSDC: USDC with a balance only you can read. Withdraw it in the app as plain USDC when you like.</p></li>
   </ol>
 </section>
 
@@ -81,13 +81,13 @@
   <h2>What we can’t do, and what you should know</h2>
   <div class="two">
     <div><h3>We can’t</h3><dl>
-      <div><dt>Read your order</dt><dd>Only your wallet can. The key is split between separate operators in Zama’s network, so you trust that network, not us.</dd></div>
+      <div><dt>Read your order</dt><dd>Only your wallet may read it, and we hold no key. The key is split between 13 operators in Zama’s network. If enough of them worked together, they could read it. That is who you trust, not us.</dd></div>
       <div><dt>Take your coins</dt><dd>The contract can only sell them for you or give them back.</dd></div>
       <div><dt>Pause or change it</dt><dd>The contract has no owner and no off switch.</dd></div>
       <div><dt>Keep you in</dt><dd>You can cancel and get your coins back until the order sells. If a check is running, it finishes first.</dd></div>
     </dl></div>
     <div><h3>Know this first</h3><dl>
-      <div><dt>A sale can come late</dt><dd>Our checker runs by itself, but it can start late. If it ever stops, anyone can press "Check price".</dd></div>
+      <div><dt>A sale can come late</dt><dd>An order sells only after a check, and our checker can start late or stop. Anyone with a wallet and a little test BNB can press "Check price".</dd></div>
       <div><dt>It is hidden until it sells, not forever</dt><dd>After a sale, people see the amount and the dollars. They can guess which price was reached, and that it was between the last two checks.</dd></div>
       <div><dt>It is not audited</dt><dd>No security firm has checked the code. It runs on a test network, with test money.</dd></div>
       <div><dt>Some things always show</dt><dd>Your wallet address, the coin, and the time you placed the order.</dd></div>
@@ -117,9 +117,10 @@
     <details open><summary>What is a stop-loss? What is a take-profit?</summary><p>A stop-loss sells your coin if the price falls to a number you choose, so a bad day does not get worse. A take-profit sells it if the price rises to a number you choose, so you keep the gain.</p></details>
     <details><summary>Do I need to set both?</summary><p>No. Set one or both. Nobody else can tell which you did.</p></details>
     <details><summary>Can it sell below my stop-loss?</summary><p>Yes, if the market drops fast between two checks. It sells at the market price at that moment, and never for less than 97% of it.</p></details>
-    <details><summary>How often is the price checked?</summary><p>Chainlink posts a new price about once a minute. Our checker looks by itself, but it can start late. Anyone can press "Check price" too, and that always brings the latest price.</p></details>
+    <details><summary>How often is the price checked?</summary><p>Chainlink posts a new price about once a minute. Our checker looks at every waiting order, but it can start late. Anyone can press "Check price" too, and that always brings the latest price.</p></details>
+    <details><summary>What am I paid in?</summary><p>cUSDC, which is USDC with a hidden balance. Here it is Zama's free test version. What one sale paid is public, but your total is not. To take it out, open My orders, press "Show my numbers", then "Withdraw". You confirm twice, and plain USDC arrives in your wallet. That amount is public.</p></details>
     <details><summary>What do I need to try it?</summary><p>A wallet such as MetaMask and a little test BNB for fees. The app gives you free test coins. No email, no password.</p></details>
-    <details><summary>Is this real money?</summary><p>No. The coins are test coins, and the PancakeSwap pools hold our own test coins too.</p></details>
+    <details><summary>Is this real money?</summary><p>No. We made the test BTC, BNB and ETH ourselves, and the PancakeSwap pools too. The USDC is Zama's test version. All of it is worth nothing. The prices are real.</p></details>
   </div>
 </section>
 

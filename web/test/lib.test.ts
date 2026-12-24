@@ -42,3 +42,10 @@ test("commas are added for reading and never change the number", () => {
     assert.deepEqual(parsePrice(pretty(t)), parsePrice(t));
   }
 });
+test("errors come out as one plain sentence", async () => {
+  const { explain } = await import("../src/lib/errors.ts");
+  assert.equal(explain(new Error("You hold 1 BTC. Lower the size.")), "You hold 1 BTC. Lower the size.");
+  const wrapped = new Error("Transaction failed during finalizeUnwrap", { cause: new Error("x", { cause: { code: 4001 } }) });
+  assert.equal(explain(wrapped), "You said no in your wallet. Nothing was sent.");
+  assert.match(explain(new TypeError("Failed to fetch")), /network did not answer/);
+});

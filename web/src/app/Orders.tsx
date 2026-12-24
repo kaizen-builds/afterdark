@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
+import { UnshieldAlreadyFinalizedError } from "@zama-fhe/sdk";
 import { parseEventLogs } from "viem";
 import { APP_ABI, client, COINS, CUSD, MARKET_ABI, MAX_PRICE_AGE, PRICE_ABI, short, TOKEN_ABI, usd, type Order, type Price, type StateName, type Sym } from "../lib/chain";
 import { NO_HIGH, NO_LOW, units } from "../lib/amount";
+import { explain } from "../lib/errors";
 import { signedPrice, type Signed } from "../lib/live";
-import { Ago, retry, Status, SwitchButton, Tx, useAction, useMe, useMyOrders, useRead, useRefresh, useSend, useStreet } from "./use";
+import { Ago, ConnectButton, retry, Status, SwitchButton, Tx, useAction, useMe, useMyOrders, useRead, useRefresh, useSend, useStreet } from "./use";
 
 type Prices = Record<Sym, Price> | undefined;
 type Secret = { amount: bigint; low: bigint; high: bigint };
@@ -44,7 +46,7 @@ function useCheck() {
   };
 }
 
-function Row({ o, now, mine, secret }: { o: Order; now: Price | undefined; mine: boolean; secret?: Secret | undefined }) {
+function Row({ o, now, mine, secret, stay }: { stay: () => void; o: Order; now: Price | undefined; mine: boolean; secret?: Secret | undefined }) {
   const a = useAction(), check = useCheck(), send = useSend(), refresh = useRefresh();
   const { connected, wrong } = useMe();
   const coin = COINS[o.coin], same = !!now && o.state === "Waiting" && Number(o.roundId) >= now.at;
@@ -52,6 +54,7 @@ function Row({ o, now, mine, secret }: { o: Order; now: Price | undefined; mine:
   const act = (label: string, address: `0x${string}`, abi: readonly unknown[], functionName: string, args: readonly unknown[], done: string) =>
     a.run(`${label}. Confirm in your wallet`, async () => { await send({ address, abi, functionName, args }); await refresh(); return done; });
   const live = o.state === "Waiting" || o.state === "Checking" || o.state === "Unsold";
+  const open = o.state === "Waiting" || o.state === "Checking", ask = o.state === "Checking" ? "Finish the check" : "Check price";
   const empty = secret && secret.amount === 0n && live;
   const code = (h: string) => <code>{short(h, 6, 4)}</code>;
   return (
@@ -62,8 +65,10 @@ function Row({ o, now, mine, secret }: { o: Order; now: Price | undefined; mine:
       <div data-h="Amount">{secret ? <span className="num">{units(secret.amount)} {o.coin}</span> : o.size > 0n ? <span className="num">{units(o.size)} {o.coin}</span> : code(o.amount)}</div>
       <div data-h="Status" className="state"><span className={`pill ${o.state}`}>{WORD[o.state]}</span>{o.state === "Sold" && <b className="num">{usd(Number(o.proceeds) / 1e6, 2)}</b>}</div>
       <div className="acts">
+        {!connected && open && <ConnectButton className="btn sm" label={ask} first={stay} />}
+        {connected && wrong && open && <SwitchButton className="btn sm" label={ask} />}
         {live && connected && !wrong && <>
-          {o.state !== "Unsold" && <button type="button" className="btn sm" disabled={!!a.busy || same || (stale && o.state === "Waiting")} title={same ? "Already checked at this price" : undefined} onClick={() => void a.run("Starting", (say) => check(o, say))}>{o.state === "Checking" ? "Finish the check" : "Check price"}</button>}
+          {o.state !== "Unsold" && <button type="button" className="btn sm" disabled={!!a.busy || same || (stale && o.state === "Waiting")} title={same ? "Already checked at this price" : undefined} onClick={() => void a.run("Starting", (say) => check(o, say))}>{ask}</button>}
           {o.state === "Unsold" && <button type="button" className="btn sm" disabled={!!a.busy} onClick={() => void act("Trying the sale again", coin.market, MARKET_ABI, "alignAndSell", [coin.afterdark, BigInt(o.id)], "Done. The state above is up to date.")}>Try the sale again</button>}
           {mine && o.state !== "Checking" && <button type="button" className="btn sm" disabled={!!a.busy} aria-label="Cancel order" onClick={() => void act("Cancelling the order", coin.afterdark, APP_ABI, "close", [BigInt(o.id)], "Cancelled. Your coins are back in your private balance.")}>Cancel</button>}
         </>}
@@ -96,14 +101,30 @@ export function Book({ prices, view, setView }: { prices: Prices; view: View; se
     setCash({ handle: purse, value: got.at(-1) as bigint });
     return null;
   });
+  const sdk = useZamaSDK(), refresh = useRefresh();
+  const half = useQuery({ queryKey: ["half", me], enabled: !!me && !wrong, queryFn: () => sdk.createWrappedToken(CUSD).getPendingUnshield() }).data;
+  /** Zama's own two steps: take the money out of the private balance, then prove how much it was. */
+  const withdraw = () => a.run("Getting ready", async (say) => {
+    const token = sdk.createWrappedToken(CUSD);
+    let out = !!half; // the money has left the private balance
+    const steps = { onUnwrapSubmitted: () => { out = true; say("Zama is reading how much you take out"); }, onFinalizing: () => say("Step 2 of 2: receive your USDC. Confirm in your wallet") };
+    if (half) { say("Finishing your last withdrawal. Confirm in your wallet"); }
+    else say("Step 1 of 2: take the money out of your private balance. Confirm in your wallet");
+    const r = await (half ? token.resumeUnshield(half, steps) : token.unshieldAll(steps)).catch((e: unknown) => {
+      if (e instanceof UnshieldAlreadyFinalizedError) return null; // anyone may do the second step, and someone did
+      throw out ? new Error(`${explain(e).replace(" Nothing was sent.", "")} Your money is safe. Press "Finish withdrawal" to receive it.`) : e;
+    }).finally(() => { setSecrets(null); void refresh(); });
+    return <>Done. It is plain test USDC in your wallet now, and everyone can see it. {r && <Tx hash={r.txHash}>See it on BscScan</Tx>}</>;
+  });
   const shown = secrets !== null, mine = view === "mine", orders = mine ? own : all;
   return (
     <section className="book" id="book" aria-label="Orders">
       <div className="tabs">
         <div role="group" aria-label="Which orders"><button type="button" aria-pressed={mine} onClick={() => setView("mine")}>My orders</button><button type="button" aria-pressed={!mine} onClick={() => setView("all")}>All orders</button></div>
-        {mine && connected && !wrong && !!own.data?.length && <div className="purse">
-          <span>Private dollars</span> <b className="num" data-testid="cash">{shown && cash && (!money || cash.handle === money) ? usd(Number(cash.value) / 1e6, 2) : "••••••"}</b>
+        {mine && connected && !wrong && (!!own.data?.length || !!half) && <div className="purse">
+          <span>Private cUSDC</span> <b className="num" data-testid="cash">{shown && cash && (!money || cash.handle === money) ? usd(Number(cash.value) / 1e6, 2) : "••••••"}</b>
           <button type="button" className="btn sm" disabled={!!a.busy} onClick={() => (shown ? setSecrets(null) : void reveal())}>{shown ? "Hide" : "Show my numbers"}</button>
+          {(half || (shown && cash && cash.value > 0n && (!money || cash.handle === money))) && <button type="button" className="btn sm" disabled={!!a.busy} onClick={() => void withdraw()}>{half ? "Finish withdrawal" : "Withdraw"}</button>}
         </div>}
       </div>
       {mine && <Status a={a} />}
@@ -114,9 +135,9 @@ export function Book({ prices, view, setView }: { prices: Prices; view: View; se
         : orders.data.length === 0 ? <p className="none">You have no orders yet. Set your prices above and place one.</p>
         : <>
           <div className="row heads" aria-hidden="true"><span>Order</span><span>Stop-loss</span><span>Take-profit</span><span>Amount</span><span>Status</span><span /></div>
-          <ul>{orders.data.map((o) => <Row key={key(o)} o={o} now={prices?.[o.coin]} mine={!!me && me.toLowerCase() === o.owner.toLowerCase()} secret={mine ? secrets?.[key(o)] : undefined} />)}</ul>
+          <ul>{orders.data.map((o) => <Row key={key(o)} o={o} now={prices?.[o.coin]} stay={() => setView("all")} mine={!!me && me.toLowerCase() === o.owner.toLowerCase()} secret={mine ? secrets?.[key(o)] : undefined} />)}</ul>
         </>}
-      <p className="hint">{mine ? "Only your wallet can read these numbers. They stay hidden until the order sells." : "This is exactly what the public sees. Anyone can press \"Check price\". You learn only if the order sells or keeps waiting."}</p>
+      <p className="hint">{mine ? "Only your wallet is allowed to read these numbers. Sales pay you in cUSDC, USDC with a hidden balance. Withdraw turns it into plain USDC in your wallet, and that amount is public." : "This is exactly what the public sees. Anyone can press \"Check price\". It needs a wallet with a little test BNB for the fee, and tells you only if the order sells or keeps waiting."}</p>
     </section>
   );
 }

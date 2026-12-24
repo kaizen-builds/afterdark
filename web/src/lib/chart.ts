@@ -27,15 +27,14 @@ export function candles(day: Point[], n: number): Candle[] {
 }
 
 /**
- * Top and bottom of the chart: at least 5% each way, so the scale stays put and the lines move while
- * someone types. A level more than 15% away is not fitted, or the price would look flat. An hour
- * moves far less than a day, so there `least` is smaller.
+ * Top and bottom of the chart: at least `least` each way. A level up to `reach` away is always fitted, so
+ * its line sits at its real price. An hour moves far less than a day, so there both are smaller.
  */
-export function range(points: Point[], levels: (number | null)[], least = 0.05): { lo: number; hi: number } {
+export function range(points: Point[], levels: (number | null)[], least = 0.05, reach = 3): { lo: number; hi: number } {
   const usd = points.map((p) => p.usd), now = usd.at(-1) ?? 0;
-  const near = levels.filter((l): l is number => l !== null && Math.abs(l / now - 1) <= least * 3);
+  const near = levels.filter((l): l is number => l !== null && Math.abs(l / now - 1) <= reach);
   const lo = Math.min(...usd, ...near, now * (1 - least)), hi = Math.max(...usd, ...near, now * (1 + least)), pad = (hi - lo) * 0.05;
-  return { lo: lo - pad, hi: hi + pad };
+  return { lo: Math.max(0, lo - pad), hi: hi + pad };
 }
 
 /** A few round prices for the side of the chart. */
@@ -54,6 +53,9 @@ export function follow(bars: Candle[], now: number | undefined): Candle[] {
   return [...bars.slice(0, -1), { ...last, close: now, high: Math.max(last.high, now), low: Math.min(last.low, now) }];
 }
 
-/** How far the price moved over the day, in percent. */
-export const change = (day: Point[]) => (day.length > 1 ? (day.at(-1)!.usd / day[0]!.usd - 1) * 100 : 0);
+/** The 24 hour numbers worked out from candles, for when Binance's own do not come. */
+export const quote = (day: Candle[]) => {
+  const usd = day.at(-1)!.close;
+  return { usd, change: (usd / day[0]!.open - 1) * 100, high: Math.max(...day.map((b) => b.high)), low: Math.min(...day.map((b) => b.low)) };
+};
 export const signed = (n: number, digits = 2) => `${n > 0 ? "+" : ""}${n.toFixed(digits)}%`;

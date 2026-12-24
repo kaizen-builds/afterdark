@@ -129,7 +129,7 @@ export function Tick({ value }: { value: number }) {
 }
 export const Tx = ({ hash, children }: { hash: string; children: ReactNode }) => <a href={`${EXPLORER}/tx/${hash}`} target="_blank" rel="noreferrer">{children}</a>;
 
-export function ConnectButton({ className = "btn main", label = "Connect wallet", disabled = false }: { className?: string; label?: string; disabled?: boolean }) {
+export function ConnectButton({ className = "btn main", label = "Connect wallet", disabled = false, first }: { className?: string; label?: string; disabled?: boolean; first?: () => void }) {
   const { connect, isPending, error } = useConnect();
   const has = typeof window !== "undefined" && "ethereum" in window;
   const here = typeof window === "undefined" ? "" : window.location.host + window.location.pathname;
@@ -138,15 +138,15 @@ export function ConnectButton({ className = "btn main", label = "Connect wallet"
   useEffect(() => {
     if (!asked) return;
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") setAsked(false); };
-    // In the header the message floats over the page, so a tap anywhere else closes it.
-    const tap = (e: PointerEvent) => { if (box.current?.closest(".bar") && !box.current.contains(e.target as Node)) setAsked(false); };
+    // In the header and the order list the message floats over the page, so a tap anywhere else closes it.
+    const tap = (e: PointerEvent) => { if (box.current?.closest(".bar, .row") && !box.current.contains(e.target as Node)) setAsked(false); };
     document.addEventListener("keydown", key);
     document.addEventListener("pointerdown", tap);
     return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", tap); };
   }, [asked]);
   return (
     <span className="connect" ref={box}>
-      <button type="button" className={className} disabled={isPending || disabled} onClick={() => (has ? connect({ connector: injected() }) : setAsked(true))}>{isPending ? "Look at your wallet" : label}</button>
+      <button type="button" className={className} disabled={isPending || disabled} onClick={() => { first?.(); if (has) connect({ connector: injected() }); else setAsked(true); }}>{isPending ? "Look at your wallet" : label}</button>
       {asked && !has && (
         <span className="nowallet" role="status">
           No wallet in this browser. On a phone, <a href={`https://metamask.app.link/dapp/${here}`}>open this page in MetaMask</a>. On a computer, install <a href="https://metamask.io/download/" target="_blank" rel="noreferrer">MetaMask</a> or <a href="https://rabby.io/" target="_blank" rel="noreferrer">Rabby</a> and reload.
@@ -157,8 +157,8 @@ export function ConnectButton({ className = "btn main", label = "Connect wallet"
     </span>
   );
 }
-export function SwitchButton() {
+export function SwitchButton({ className = "btn main", label = "Switch to BNB Chain testnet" }: { className?: string; label?: string }) {
   const { switchChain, isPending, error } = useSwitchChain();
-  return <span className="connect"><button type="button" className="btn main" disabled={isPending} onClick={() => switchChain({ chainId: CHAIN.id })}>Switch to BNB Chain testnet</button>{error && <span className="nowallet bad" role="alert">{explain(error)}</span>}</span>;
+  return <span className="connect"><button type="button" className={className} disabled={isPending} onClick={() => switchChain({ chainId: CHAIN.id })}>{label}</button>{error && <span className="nowallet bad" role="alert">{explain(error)}</span>}</span>;
 }
 export type { Coin };

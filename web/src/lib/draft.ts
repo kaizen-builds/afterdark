@@ -10,13 +10,14 @@ export const tidy = (sym: Sym, usd: number) => Math.round(usd / GRID[sym]) * GRI
 export const away = (sym: Sym, now: number, pct: number) => tidy(sym, now * (1 + pct / 100));
 
 const KEY = "afterdark-draft";
-export interface Draft { sym: Sym; low: string; high: string }
+export interface Draft { sym: Sym; at: Partial<Record<Sym, { low: string; high: string }>> }
 export const saveDraft = (d: Draft) => { try { sessionStorage.setItem(KEY, JSON.stringify(d)); } catch { /* storage is off */ } };
 /** Read once, then forget it. */
 export function takeDraft(): Draft | null {
   try {
     const d = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Draft | null;
     sessionStorage.removeItem(KEY);
-    return d && ["BTC", "BNB", "ETH"].includes(d.sym) && [d.low, d.high].every((v) => /^\d{1,9}(\.\d{1,8})?$/.test(v)) ? d : null;
+    const coins = Object.keys(GRID);
+    return d && coins.includes(d.sym) && Object.entries(d.at).every(([s, v]) => coins.includes(s) && [v.low, v.high].every((x) => /^\d{1,9}(\.\d{1,8})?$/.test(x))) ? d : null;
   } catch { return null; }
 }

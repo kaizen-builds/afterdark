@@ -53,6 +53,14 @@ async function coin(sym) {
   }
 }
 const t0 = Date.now();
-await Promise.all(Object.keys(COINS).map(coin));
+/** Who holds the key to the hidden numbers, and what a sale pays. */
+async function zama() {
+  const KMS = "0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB"; // in Zama's own ZamaConfig.sol, for BNB Chain testnet
+  const abi = parseAbi(["function getKmsSigners() view returns (address[])", "function getThreshold() view returns (uint256)", "function underlying() view returns (address)"]);
+  check("the key is split between 13 operators", (await read(KMS, abi, "getKmsSigners")).length === 13);
+  check("an answer needs 7 of their signatures", (await read(KMS, abi, "getThreshold")) === 7n);
+  check("cUSDC can be turned back into Zama's test USDC", same(await read(d.cUSD, abi, "underlying"), d.usd));
+}
+await Promise.all([zama(), ...Object.keys(COINS).map(coin)]);
 console.log(`${passed} passed, ${failed.length} failed, in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 process.exit(failed.length ? 1 : 0);
