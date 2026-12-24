@@ -90,6 +90,11 @@ button:disabled, input:disabled { cursor: default; }
 footer { padding: 26px var(--in) 40px; background: var(--card); color: var(--dim); font-size: 14.5px; display: grid; gap: 8px; }
 footer p:first-child { display: flex; flex-wrap: wrap; gap: 6px 30px; }
 footer b { color: var(--ink); font-weight: 640; font-variant-numeric: tabular-nums; }
+@media (max-width: 1240px) {
+  .desk { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+  .view { padding: 24px; }
+  .view th, .view td { padding: 14px 12px; font-size: 16px; }
+}
 @media (max-width: 900px) {
   .desk { grid-template-columns: minmax(0, 1fr); }
   .bar { flex-wrap: wrap; gap: 10px 12px; padding-top: 14px; padding-bottom: 10px; }
@@ -97,4 +102,8 @@ footer b { color: var(--ink); font-weight: 640; font-variant-numeric: tabular-nu
   .bar nav { order: 3; width: 100%; margin: 0; }
   .bar nav a { flex: 1; justify-content: center; padding: 0 6px; font-size: 15.5px; }
   .view th, .view td { padding: 14px 10px; font-size: 16px; }
+}
+@media (max-width: 359px) {
+  .view { padding: 20px 14px; }
+  .view th, .view td { padding: 12px 7px; font-size: 15px; }
 }
