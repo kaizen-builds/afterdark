@@ -27,11 +27,11 @@ export function startDemo(root: HTMLElement, still: boolean) {
     const d = line.map((p, i) => `${i ? "L" : "M"}${px(p[0])} ${py(p[1])}`).join("");
     const tip = line.at(-1)!, [hx, hy] = HIT[mode], hit = end >= hx;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.innerHTML = `<path d="${d}L${px(end)} ${H}L0 ${H}Z" fill="#17130a"/>`
-      + (mode === "public" ? [HIGH, STOP].map((y) => `<line x1="0" x2="${W}" y1="${py(y)}" y2="${py(y)}" stroke="${y === HIGH ? "#17130a" : "#ffd208"}" stroke-width="3" stroke-dasharray="10 8"/>`).join("") : "")
-      + `<path d="${d}" fill="none" stroke="#17130a" stroke-width="4" stroke-linejoin="round"/>`
-      + (hit ? `<circle cx="${px(hx)}" cy="${py(hy)}" r="11" fill="#ffd208" stroke="#17130a" stroke-width="4"/>` : "")
-      + (end < 1 ? `<circle cx="${px(tip[0])}" cy="${py(tip[1])}" r="8" fill="#fff" stroke="#17130a" stroke-width="4"/>` : "");
+    svg.innerHTML = `<path d="${d}L${px(end)} ${H}L0 ${H}Z" fill="#0d0d0d"/>`
+      + (mode === "public" ? [HIGH, STOP].map((y) => `<line x1="0" x2="${W}" y1="${py(y)}" y2="${py(y)}" stroke="${y === HIGH ? "#0d0d0d" : "#fff"}" stroke-width="3" stroke-dasharray="10 8"/>`).join("") : "")
+      + `<path d="${d}" fill="none" stroke="#0d0d0d" stroke-width="4" stroke-linejoin="round"/>`
+      + (hit ? `<circle cx="${px(hx)}" cy="${py(hy)}" r="11" fill="#fff" stroke="#0d0d0d" stroke-width="4"/>` : "")
+      + (end < 1 ? `<circle cx="${px(tip[0])}" cy="${py(tip[1])}" r="8" fill="#fff" stroke="#0d0d0d" stroke-width="4"/>` : "");
     const open = mode === "public";
     high.innerHTML = "Take-profit <b>$51,850</b>";
     high.hidden = !open;

@@ -1,11 +1,11 @@
 @import "../base.css";
 :root { --in: max(clamp(16px, 4vw, 56px), calc(50vw - 604px)); }
-.bar { display: flex; align-items: center; gap: 30px; padding: 18px var(--in); background: var(--card); }
+.bar { display: flex; align-items: center; gap: 30px; padding: 18px var(--in); background: var(--bg); border-bottom: 1px solid var(--edge); }
 .bar nav { display: flex; gap: 4px; margin-right: auto; }
 .bar nav a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 15px; border-radius: 10px; text-decoration: none; color: var(--mute); font-weight: 600; font-size: 16px; white-space: nowrap; }
 .bar nav a:hover { color: var(--ink); }
 .bar nav a[aria-current] { background: var(--pane); color: var(--ink); }
-.bar nav small { background: var(--sun); color: var(--ink); font-weight: 740; font-size: 13px; padding: 1px 7px; border-radius: 3px; }
+.bar nav small { background: var(--main); color: #fff; font-weight: 740; font-size: 13px; padding: 1px 7px; border-radius: 3px; }
 main { max-width: 1320px; margin: 0 auto; padding: clamp(30px, 5vw, 68px) clamp(16px, 4vw, 56px) 90px; min-height: 76vh; }
 h1 { font-size: clamp(32px, 3.7vw, 52px); max-width: 11em; }
 code { font: 400 14px/1.4 var(--mono); color: var(--main); overflow-wrap: anywhere; }
@@ -13,7 +13,7 @@ code { font: 400 14px/1.4 var(--mono); color: var(--main); overflow-wrap: anywhe
 .nowallet { display: block; margin-top: 12px; font-size: 15px; color: var(--mute); max-width: 26em; }
 .nowallet.bad, .bad { color: var(--bad); }
 .nowallet a, .hint a, .status a { color: var(--main); }
-.bar .nowallet { position: absolute; right: 0; top: 48px; width: min(310px, 86vw); padding: 14px 16px; background: #fff; border-radius: 12px; box-shadow: 0 16px 50px #17130a40; color: var(--ink); z-index: 5; }
+.bar .nowallet { position: absolute; right: 0; top: 48px; width: min(310px, 86vw); padding: 14px 16px; background: #fff; border-radius: 12px; box-shadow: 0 16px 50px #00000038; color: var(--ink); z-index: 5; }
 
 .desk { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); gap: clamp(36px, 7vw, 116px); align-items: start; }
 .coins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 32px 0 0; }
@@ -22,12 +22,12 @@ code { font: 400 14px/1.4 var(--mono); color: var(--main); overflow-wrap: anywhe
 .coins button span { color: var(--mute); font-size: 15px; font-variant-numeric: tabular-nums; }
 .coins button:hover { background: var(--pane); }
 .coins button[aria-pressed="true"] { background: var(--main); color: #fff; }
-.coins button[aria-pressed="true"] span { color: #e9e2cc; }
+.coins button[aria-pressed="true"] span { color: #d6d6d6; }
 .ticket label { display: block; margin: 26px 0 8px; font-weight: 600; }
 .level { margin-top: 26px; }
 .level label { margin-top: 0; }
 .ticket label small { font-size: 15px; font-weight: 500; color: var(--mute); margin-left: 6px; }
-.box input::placeholder { color: #85794a; font-weight: 600; }
+.box input::placeholder { color: #8a8a8a; font-weight: 600; }
 .box { display: flex; align-items: center; gap: 10px; height: 66px; padding: 0 18px; background: var(--card); border-radius: 10px; border: 2px solid transparent; }
 .box:focus-within { border-color: var(--main); }
 .box input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: 0; font-size: 28px; font-weight: 700; font-stretch: 108%; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
@@ -38,7 +38,7 @@ code { font: 400 14px/1.4 var(--mono); color: var(--main); overflow-wrap: anywhe
 .chips button:hover { background: var(--pane); color: var(--ink); }
 .hold, .hint { margin-top: 10px; color: var(--mute); font-size: 15px; }
 .link { border: 0; background: none; color: var(--main); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 8px; }
-.warn { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: #fff6cf; }
+.warn { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: var(--pane); }
 .ticket > .bad { margin-top: 14px; }
 .ticket > .btn, .ticket > .connect { margin-top: 24px; }
 .ticket > .btn, .ticket > .connect .btn { width: 100%; min-height: 62px; font-size: 18.5px; }
@@ -47,7 +47,7 @@ code { font: 400 14px/1.4 var(--mono); color: var(--main); overflow-wrap: anywhe
 .status .ok { color: var(--ok); }
 .busy { display: flex; align-items: center; gap: 12px; }
 .blink { flex: none; width: 11px; height: 15px; border-radius: 2px; background: var(--main); animation: bl 1.1s steps(2) infinite; }
-@keyframes bl { 50% { background: #fff; } }
+@keyframes bl { 50% { background: #b5b5b5; } }
 button:disabled, input:disabled { cursor: default; }
 
 .view { background: var(--card); border-radius: 18px; padding: clamp(24px, 3vw, 40px); }
@@ -74,10 +74,10 @@ button:disabled, input:disabled { cursor: default; }
 .none { padding: 60px 0; color: var(--mute); font-size: 19px; }
 .none .btn { margin-top: 20px; }
 .cards { list-style: none; display: grid; gap: 10px; }
-.card { padding: 26px clamp(18px, 2.6vw, 34px); background: #fff; border-radius: 16px; }
+.card { padding: 26px clamp(18px, 2.6vw, 34px); background: var(--card); border-radius: 16px; }
 .ct { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .pill { flex: none; padding: 4px 13px; border-radius: 99px; background: var(--pane); font-size: 15px; font-weight: 620; }
-.card.lit .pill { background: var(--sun); }
+.card.lit .pill { background: var(--main); color: #fff; }
 .card h3 { font-size: 23px; }
 .card h3 small { font-size: 15px; font-weight: 500; font-stretch: 100%; letter-spacing: 0; color: var(--mute); margin-left: 6px; }
 .state { margin-top: 6px; }

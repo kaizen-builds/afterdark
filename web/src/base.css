@@ -1,8 +1,8 @@
 @import "@fontsource-variable/mona-sans/standard.css";
 :root {
-  --bg: #ffd208; --card: #ffffff; --pane: #ffeb94; --edge: #e8dfbf; --rule: #17130a3d;
-  --ink: #17130a; --mute: #554817; --dim: #665920;
-  --main: #17130a; --main-2: #3a3320; --line: #4a4330; --sun: #ffd208; --sun-2: #ffe36b; --bad: #9c1c0a; --ok: #045233;
+  --bg: #ffffff; --card: #f4f4f4; --pane: #e7e7e7; --edge: #dedede;
+  --ink: #0d0d0d; --mute: #525252; --dim: #616161;
+  --main: #0d0d0d; --main-2: #333333; --line: #3d3d3d; --bad: #b3200c; --ok: #04603c;
   --font: "Mona Sans Variable", "Mona Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   color-scheme: light;
@@ -24,9 +24,9 @@ h3 { font-stretch: 108%; font-weight: 700; letter-spacing: -.012em; }
 .btn.sm { min-height: 44px; padding: 0 18px; font-size: 15px; }
 .btn.main { background: var(--main); color: #fff; }
 .btn.main:hover { background: var(--main-2); }
-.btn.sun { background: var(--sun); color: var(--ink); }
-.btn.sun:hover { background: var(--sun-2); }
+.btn.white { background: #fff; color: var(--ink); }
+.btn.white:hover { background: var(--pane); }
 .btn.soft { background: var(--pane); color: var(--ink); }
-.btn.soft:hover { background: #ffe26b; }
+.btn.soft:hover { background: #dadada; }
 .btn:disabled { opacity: .5; cursor: default; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
