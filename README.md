@@ -72,8 +72,8 @@ one change:
 1. Set the **Stop-loss** about 1% **above** the market price. The price is already below it, so the order is ready to
    sell. Leave the take-profit as it is.
 2. Press **Place hidden order**. Your first order asks your wallet to confirm up to three times.
-3. Under **My orders**, press **Check price**. The contract compares the encrypted numbers, finds your stop-loss
-   reached, and sells.
+3. Under **My orders**, press **Check price**. Your wallet asks twice: once to compare the encrypted numbers, once to
+   sell.
 
 This shows the whole path, not a real market move. For that, see [the two orders under Proof](#proof).
 
