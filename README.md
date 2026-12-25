@@ -184,8 +184,8 @@ and sells what was reached. It uses only functions anyone may call, so its walle
 test BNB for fees. In one run it [sold the one order that was reached](https://testnet.bscscan.com/tx/0xf0e95974514ac07b6aff54f16e1717ddfcb39c511c7fd7df6527e47939decbdf) 14 seconds after it started, and
 left the others waiting.
 
-[`checker.yml`](.github/workflows/checker.yml) runs it on GitHub. Each run looks every half minute for 25 minutes.
-In one run it [sold an order for 1 test ETH](https://testnet.bscscan.com/tx/0x1eb8de7fc309aa9cc28321b99949307c9a9115d93df987ad748b36b82ff98023) 16 seconds after the order was
+[`checker.yml`](.github/workflows/checker.yml) runs it on GitHub. Each run does one round and stops.
+In an earlier run, which stayed on for 25 minutes, it [sold an order for 1 test ETH](https://testnet.bscscan.com/tx/0x1eb8de7fc309aa9cc28321b99949307c9a9115d93df987ad748b36b82ff98023) 16 seconds after the order was
 placed. The stop-loss of that order was set above the market on purpose. GitHub can start a scheduled run late, so there
 can be gaps. GitHub first started it on schedule on 24 Dec 2026. Zama's test network was not answering then, so that run
 sold nothing. The sale above came from a run we started by hand.

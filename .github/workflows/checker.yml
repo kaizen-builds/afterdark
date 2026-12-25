@@ -1,6 +1,7 @@
-# The automatic checker. Each run looks every half minute for 25 minutes: it compares
-# the waiting orders with Chainlink's price and sells the ones that were reached.
-# It is planned twice an hour. Runs queue behind each other, and GitHub may start one late or skip it.
+# The automatic checker. Each run does one round and stops: it compares the waiting
+# orders with Chainlink's price and sells the ones that were reached.
+# GitHub plans it twice an hour, but may start a run late or skip it. An outside timer can start it
+# too, with workflow_dispatch. Only one run works at a time.
 # It needs one repository secret, CHECKER_KEY: the key of a wallet that holds only
 # a little test BNB. That wallet has no special rights on the contracts.
 name: checker
@@ -16,7 +17,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 8 # a normal run takes a minute or two. If Zama does not answer, the next run tries again.
     defaults: { run: { working-directory: web } }
     steps:
       - id: key
@@ -43,5 +44,5 @@ jobs:
         env:
           CHECKER_KEY: ${{ secrets.CHECKER_KEY }}
           CHECKER_STATE: state-checker.json
-          CHECKER_MINUTES: "25"
+          CHECKER_MINUTES: "0" # one round
         run: npm run checker
