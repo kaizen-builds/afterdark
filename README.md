@@ -8,17 +8,20 @@
 
 **A stop-loss and a take-profit in one order, hidden until it sells.**
 
-A stop-loss sells your coin if the price falls too far. A take-profit sells it if the price rises high enough.
-On a public blockchain anyone can read both, and trade against you. Afterdark encrypts both prices and the amount in
+> **You go to bed holding 0.5 BTC.** Before you sleep you set two prices: sell if it falls to $47,800, sell if it
+> rises to $51,300. On a public blockchain, everyone can read both while you sleep. Someone can push the price down to
+> $47,800, take your coins cheap, and let it rise again. With Afterdark, they see that you have an order. They cannot
+> see either price, or how much you hold in it.
+
+The first price is a stop-loss. The second is a take-profit. Afterdark encrypts both prices and the amount in
 your browser with [Zama FHE](https://docs.zama.org/protocol). The contract compares them with Chainlink's price while
 they stay encrypted. The first check that finds the market at one of them sells the coins, and you receive cUSDC, a
 private dollar balance.
 
-> **What it means for you.** You hold 0.5 BTC. You want out at $45,700, or at $49,000. Everyone can see that you have
-> an order. Nobody can see either number or the amount. We hold no key either: it is split between 13 operators in
-> Zama's network, and you trust them not to join up.
+We cannot read your order either. The key is split between 13 operators in Zama's network, and you trust them not to
+join up.
 
-**[Site](https://afterdark-trade.vercel.app/)** · **[Open the app](https://afterdark-trade.vercel.app/app/)** · [Check it yourself](#check-it-yourself) · [Limits](#limits) · [Path to mainnet](#path-to-mainnet)
+**[Site](https://afterdark-trade.vercel.app/)** · **[Open the app](https://afterdark-trade.vercel.app/app/)** · [See it sell in about a minute](#see-it-sell-in-about-a-minute) · [Check it yourself](#check-it-yourself) · [Limits](#limits) · [Path to mainnet](#path-to-mainnet)
 
 ![The Afterdark app: the market, the ticket and what everyone else sees](docs/app.png)
 
@@ -61,6 +64,19 @@ You never deposit real money.
 
 Until it sells, **Cancel** gives your test coins back.
 
+### See it sell in about a minute
+
+A normal order can wait for hours, because the market has to reach your price. To see a sale now, do steps 1 to 3, with
+one change:
+
+1. Set the **Stop-loss** about 1% **above** the market price. The price is already below it, so the order is ready to
+   sell. Leave the take-profit as it is.
+2. Press **Place hidden order**. Your first order asks your wallet to confirm up to three times.
+3. Under **My orders**, press **Check price**. The contract compares the encrypted numbers, finds your stop-loss
+   reached, and sells.
+
+This shows the whole path, not a real market move. For that, see [the two orders under Proof](#proof).
+
 ## Check it yourself
 
 1. Open [the app](https://afterdark-trade.vercel.app/app/), choose **All orders**, and try to read a waiting one. That is all the public gets.
@@ -77,7 +93,7 @@ cd web && npm ci && npm run verify
 | --- | --- |
 | Does it need FHE? | The contract has to compare two secret prices with a public one and sell the right amount without learning either. [`check` in `Afterdark.sol`](contracts/contracts/Afterdark.sol) |
 | Is the Zama SDK really used? | Encryption, private reading and the signed answer all go through it. [Where the Zama SDK is used](#where-the-zama-sdk-is-used) |
-| Does it work on BNB Chain? | Three coins, nine orders, six sales on PancakeSwap testnet. [Proof](#proof) |
+| Does it work on BNB Chain? | Three coins, and eight sales on PancakeSwap testnet that you can open. [Proof](#proof) |
 | Can the price be faked? | Change one digit and it is refused. [`SignedPrice.sol`](contracts/contracts/SignedPrice.sol) and [its tests](contracts/test/SignedPrice.ts), which use real Chainlink prices |
 | Which price decides a sale? | Only Chainlink's signed price. The chart shows Binance's, only to look at. [The price](#the-price) |
 | What if the checker goes offline? | Anyone can do its job from the app or a script. It has no special rights, and `check` and `resolve` are open to everyone. Until someone checks, nothing sells and the owner can cancel. [The checker](#the-checker) |

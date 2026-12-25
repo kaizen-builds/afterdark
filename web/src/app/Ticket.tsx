@@ -203,6 +203,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         <Status a={a} />
         {!connected && <p className="hint">You need a little test BNB for fees. <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">Get some free</a></p>}
         <p className="hint">You can close this page after placing. The order sells at the first check that finds your price. Our checker can run late, so anyone can press "Check price" too.</p>
+        <p className="hint"><b>Just testing?</b> Set the stop-loss about 1% above the market price and place the order. Then press "Check price" to see it sell.</p>
         <table className="eyes">
           <thead><tr><td /><th scope="col">You see</th><th scope="col">Everyone else</th></tr></thead>
           <tbody>{mine.map(([label, v]) => <tr key={label}><th scope="row">{label}</th><td className="num">{v}</td><td>Encrypted</td></tr>)}<tr><th scope="row">Wallet, coin, time</th><td>Public</td><td>Public</td></tr></tbody>
