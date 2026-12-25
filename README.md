@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml/badge.svg)](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml)
 [![Sourcify](https://img.shields.io/badge/Sourcify-15%2F15%20verified-08773f)](#contracts)
-[![tests](https://img.shields.io/badge/tests-65%20passing-08773f)](#run-it-yourself)
+[![tests](https://img.shields.io/badge/tests-60%20passing-08773f)](#run-it-yourself)
 [![verify](https://img.shields.io/badge/npm%20run%20verify-138%2F138%20checks-08773f)](#check-it-yourself)
 [![live](https://img.shields.io/badge/live-BNB%20Chain%20testnet-0a0a0a)](https://afterdark-trade.vercel.app)
 
@@ -45,7 +45,7 @@ see it and push the price to it.
 | Signatures needed for a price | **6** of Chainlink's 16 nodes, checked on chain for about 100,000 gas |
 | A stranger reading a hidden price or a waiting amount | **refused**, 15 of 15 tries |
 | Contracts verified on Sourcify | **15 of 15** |
-| Tests | **65**: 35 for the contracts, 30 for the web code |
+| Tests | **60**: 35 for the contracts, 25 for the web code |
 | `npm run verify`, no key needed | **138 checks**, all passing on 24 Dec 2026 |
 
 ## Try it
@@ -192,15 +192,11 @@ and sells what was reached. It uses only functions anyone may call, so its walle
 test BNB for fees. In one run it [sold the one order that was reached](https://testnet.bscscan.com/tx/0xf0e95974514ac07b6aff54f16e1717ddfcb39c511c7fd7df6527e47939decbdf) 14 seconds after it started, and
 left the others waiting.
 
-[`checker.yml`](.github/workflows/checker.yml) runs it on GitHub. Each run does one round and stops.
-In an earlier run, which stayed on for 25 minutes, it [sold an order for 1 test ETH](https://testnet.bscscan.com/tx/0x1eb8de7fc309aa9cc28321b99949307c9a9115d93df987ad748b36b82ff98023) 16 seconds after the order was
+[`checker.yml`](.github/workflows/checker.yml) runs it on GitHub. Each run looks every half minute for 25 minutes.
+In one run it [sold an order for 1 test ETH](https://testnet.bscscan.com/tx/0x1eb8de7fc309aa9cc28321b99949307c9a9115d93df987ad748b36b82ff98023) 16 seconds after the order was
 placed. The stop-loss of that order was set above the market on purpose. GitHub can start a scheduled run late, so there
 can be gaps. GitHub first started it on schedule on 24 Dec 2026. Zama's test network was not answering then, so that run
 sold nothing. The next day a scheduled run made [the first sales nobody helped with](#proof). The sale above came from a run we started by hand.
-
-[`api/check.mjs`](api/check.mjs) does the same round when a timer calls `/api/check` on the site. It needs a password, and
-it does nothing until the password and the wallet's key are set in Vercel. It answers at once, runs one round at a time,
-and remembers which prices it has already checked.
 
 ## Contracts
 
@@ -241,7 +237,7 @@ Nothing here is ready for real money yet. This is what has to change, in order:
 | Sale | Our own small pools, moved to the market price by a helper contract | Real PancakeSwap pools and no helper. The contract sells through one direct pair today, so it needs a way to pick a pool with enough money in it |
 | Bots at the sale | The 97% floor | A tighter floor, and a private route for the sale, so bots see it too late |
 | Checks | One checker of ours, and anyone who presses "Check price" | Several independent checkers, paid a small fee for each check |
-| Safety | 65 tests, no audit | An outside audit of the contracts before any real money |
+| Safety | 60 tests, no audit | An outside audit of the contracts before any real money |
 
 The coin, the dollar, the price feed, the exchange and the price age limit are set when the contract is deployed. The
 part that hides an order stays the same. The contract has no owner and cannot be upgraded, so mainnet is a new
@@ -254,7 +250,7 @@ Afterdark cannot go live before that.
 
 ```
 cd contracts && npm ci && npx hardhat test     # 35 tests
-cd web && npm ci && npm test                   # 30 tests
+cd web && npm ci && npm test                   # 25 tests
 npm run dev                                    # the site and the app
 npm run verify                                 # everything above, checked on chain
 ```
@@ -268,6 +264,5 @@ npm run verify                                 # everything above, checked on ch
 | [`contracts/deployments`](contracts/deployments) | Every address, every test order, Chainlink's node list |
 | [`web/src/site`](web/src/site), [`web/src/app`](web/src/app) | The website and the app |
 | [`web/scripts`](web/scripts) | Deploy, test orders, the checker, `verify` |
-| [`api/check.mjs`](api/check.mjs) | The same checker as a web address, for a timer |
 
 Built for the BNB Privacy Hackathon, Zama track. [Apache 2.0](LICENSE).

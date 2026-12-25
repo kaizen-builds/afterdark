@@ -4,7 +4,6 @@
   "installCommand": "cd web && npm ci",
   "buildCommand": "cd web && npm run build",
   "outputDirectory": "web/dist",
-  "functions": { "api/check.mjs": { "maxDuration": 120, "includeFiles": "{contracts/deployments/bsc-testnet.json,web/src/lib/live.ts}" } },
   "redirects": [{ "source": "/app", "destination": "/app/", "permanent": false }],
   "headers": [
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
