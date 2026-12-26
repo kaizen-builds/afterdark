@@ -234,8 +234,8 @@ All 15 contracts are verified on [Sourcify](https://sourcify.dev). The full list
 - A sale can come late, and at a different price than the one you set. It is refused if it would pay less than 97% of
   the newest price the contract has. The owner can retry, or cancel and get the coins back.
 - A new price normally comes about once a minute, but the contract accepts one up to 3 hours old. That is loose on purpose, because the testnet backup can be slow.
-- At the sale, the amount becomes public. A bot could then trade around the sale and make the price worse. The contract
-  refuses a sale below 97% of the market price, so the loss is limited, but not zero.
+- Once a check finds your price, the amount becomes public, a few seconds before the sale. A bot could then trade around
+  the sale and make the price worse. The contract refuses a sale below 97% of the market price, so the loss is limited, but not zero.
 - The test BTC, BNB, ETH and the PancakeSwap pools are ours. The USDC and cUSDC are Zama's test versions. None of it is
   worth anything. A helper contract moves the pool to Chainlink's price before a sale.
 - The test pools are small, so the app takes at most 0.6 BTC, 50 BNB or 15 ETH per order. The contract has no such
@@ -255,7 +255,7 @@ Nothing here is ready for real money yet. This is what has to change, in order:
 | Coins | Test BTC, BNB and ETH that we made | BTCB, WBNB and ETH on BNB Chain, shielded the same way |
 | Price | Our bridge brings Chainlink's signed prices over | Chainlink's own mainnet feeds, read directly. No bridge, and a much shorter limit than 3 hours |
 | Sale | Our own small pools, moved to the market price by a helper contract | Real PancakeSwap pools and no helper. The contract sells through one direct pair today, so it needs a way to pick a pool with enough money in it |
-| Bots at the sale | The 97% floor | A tighter floor, and a private route for the sale, so bots see it too late |
+| Bots at the sale | The 97% floor | A tighter floor and a private route for the sale. That alone is not enough, because the amount can be read a few seconds earlier |
 | Checks | One checker of ours, and anyone who presses "Check price" | Several independent checkers, paid a small fee for each check |
 | A check that gets no answer | The order waits for Zama, with no time limit | A way for the owner to get out after a set time, without being paid twice if the answer comes late |
 | Safety | 60 tests, no audit | An outside audit of the contracts before any real money |
