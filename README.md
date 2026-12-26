@@ -62,7 +62,8 @@ You never deposit real money.
    is no sell button later.
 5. You receive cUSDC. Press **Withdraw** to turn it into plain test USDC, if you want.
 
-Until it sells, **Cancel** gives your test coins back.
+Until it sells, **Cancel** gives your test coins back. The one exception is while a check is running, usually a few
+seconds.
 
 ### See it sell in about a minute
 
@@ -241,6 +242,9 @@ All 15 contracts are verified on [Sourcify](https://sourcify.dev). The full list
   limit: a bigger order would be refused at the sale, and its owner could cancel it.
 - Zama's network holds the decryption key in pieces, with 13 operators. The contract accepts an answer signed by 7 of
   them. If enough of them worked together they could read an order. You trust them, not us.
+- An order cannot be cancelled while a check is waiting for Zama's answer. That is usually seconds. If Zama's network
+  stops, as its testnet did for hours on 24 Dec 2026, the order waits until it is back, and there is no time limit in
+  the contract. If it never came back, the coins would stay locked.
 
 ## Path to mainnet
 
@@ -253,7 +257,13 @@ Nothing here is ready for real money yet. This is what has to change, in order:
 | Sale | Our own small pools, moved to the market price by a helper contract | Real PancakeSwap pools and no helper. The contract sells through one direct pair today, so it needs a way to pick a pool with enough money in it |
 | Bots at the sale | The 97% floor | A tighter floor, and a private route for the sale, so bots see it too late |
 | Checks | One checker of ours, and anyone who presses "Check price" | Several independent checkers, paid a small fee for each check |
+| A check that gets no answer | The order waits for Zama, with no time limit | A way for the owner to get out after a set time, without being paid twice if the answer comes late |
 | Safety | 60 tests, no audit | An outside audit of the contracts before any real money |
+
+**What it would cost to run.** In our testnet transactions, checking one order used about 390,000 gas, or about 620,000
+when it also brought a new Chainlink price. Bringing back the answer and selling used about 882,000. At BNB Chain's
+mainnet gas price on 26 Dec 2026, 0.05 gwei, with BNB at about $464, that is about one cent for a check and two cents
+for a sale. Zama's own fees are not included. The checker's fee would have to cover this.
 
 The coin, the dollar, the price feed, the exchange and the price age limit are set when the contract is deployed. The
 part that hides an order stays the same. The contract has no owner and cannot be upgraded, so mainnet is a new

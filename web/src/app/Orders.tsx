@@ -146,7 +146,7 @@ export function Book({ prices, view, setView }: { prices: Prices; view: View; se
           {(half || paid) && <button type="button" className="btn sm" disabled={!!a.busy} onClick={() => void withdraw()}>{half ? "Finish withdrawal" : "Withdraw"}</button>}
         </div>}
       </div>
-      <p className="hint">{mine ? "Cancel gives your test coins back until an order sells. Checking a price costs a little test BNB." : "This is what everyone sees. Anyone can check an order's price, for a little test BNB."}{mine && paid && " Withdraw turns cUSDC into plain test USDC, and that amount is public."}</p>
+      <p className="hint">{mine ? "Cancel gives your test coins back until an order sells, except while a check is running. Checking a price costs a little test BNB." : "This is what everyone sees. Anyone can check an order's price, for a little test BNB."}{mine && paid && " Withdraw turns cUSDC into plain test USDC, and that amount is public."}</p>
       {mine && <Status a={a} />}
       {mine && !connected ? <p className="none">Connect your wallet to see your orders.</p>
         : mine && wrong ? <div className="none"><SwitchButton /></div>
