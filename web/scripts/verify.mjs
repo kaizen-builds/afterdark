@@ -52,6 +52,10 @@ async function coin(sym) {
     check(`${sym} order ${id} was paid within 4% of the price at its check`, Number(sold.proceeds) / 1e6 >= 0.96 * (Number(fired.size) / 1e6) * (Number(fired.price) / 1e8));
   }
 }
+/** The owner shared the BTC orders with one viewer, then stopped. */
+async function share() {
+  for (const [k, v] of Object.entries(load("share-run-btc.json").steps)) if (v.tx) check(`BTC ${k} succeeded`, (await receipt(v.tx)).status === "success");
+}
 const t0 = Date.now();
 /** Who holds the key to the hidden numbers, and what a sale pays. */
 async function zama() {
@@ -61,6 +65,6 @@ async function zama() {
   check("an answer needs 7 of their signatures", (await read(KMS, abi, "getThreshold")) === 7n);
   check("cUSDC can be turned back into Zama's test USDC", same(await read(d.cUSD, abi, "underlying"), d.usd));
 }
-await Promise.all([zama(), ...Object.keys(COINS).map(coin)]);
+await Promise.all([zama(), share(), ...Object.keys(COINS).map(coin)]);
 console.log(`${passed} passed, ${failed.length} failed, in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 process.exit(failed.length ? 1 : 0);

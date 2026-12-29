@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { useConnection, useSwitchChain, useWriteContract } from "wagmi";
 import type { Address, Hex } from "viem";
-import { ago, CHAIN, client, COINS, CUSD, EXPLORER, readCount, readHistory, readOrder, readPrice, APP_ABI, SYMBOLS, TOKEN_ABI, usd, type Coin, type Order, type Price, type Sym } from "../lib/chain";
+import { ago, CHAIN, client, COINS, CUSD, EXPLORER, readCount, readHistory, readOrder, readPrice, APP_ABI, short, SYMBOLS, TOKEN_ABI, usd, type Coin, type Order, type Price, type Sym } from "../lib/chain";
 import { candles, edge, lastDay } from "../lib/chart";
 import { readCandles, SPANS, watchTicks, type Span, type Ticks } from "../lib/ticker";
 import { explain } from "../lib/errors";
@@ -92,6 +92,25 @@ export function useRead() {
       : {};
     return items.map((i) => (BigInt(i.handle) === 0n ? 0n : (out as Record<Hex, bigint | boolean>)[i.handle]!));
   }, [sdk]);
+}
+
+/** Decrypt numbers another wallet lets this one read. The chain is asked first, so a "no" is instant and says why. */
+export function useReadShared() {
+  const sdk = useZamaSDK(), { me } = useMe();
+  return useCallback(async (owner: Address, at: Address, handles: Hex[], say?: (s: string) => void) => {
+    const end = Number(await sdk.delegations.getExpiry({ contractAddress: at, delegatorAddress: owner, delegateAddress: me! }));
+    if (end === 0) throw new Error(`These orders are not shared with this wallet, ${short(me!)}.`);
+    if (end * 1000 <= Date.now()) throw new Error("The time to read these orders is over. Ask the owner to share them again.");
+    const real = [...new Set(handles.filter((h) => BigInt(h) !== 0n))];
+    if (real.length) { await sdk.permits.grantDelegationPermit(owner, [at]); say?.("Zama is opening the numbers. This takes seconds, or minutes when it is busy"); }
+    const out = real.length
+      ? await Promise.race([
+          retry(() => sdk.decryption.delegatedDecryptValues(real.map((encryptedValue) => ({ encryptedValue, contractAddress: at })), owner), 5, 2000),
+          sleep(240_000).then(() => { throw new Error("Zama has not opened the numbers yet. Its test network is busy. Try again later."); }),
+        ])
+      : {};
+    return handles.map((h) => (BigInt(h) === 0n ? 0n : (out as Record<Hex, bigint>)[h]!));
+  }, [sdk, me]);
 }
 
 export function useMyOrders(me: Address | undefined) {

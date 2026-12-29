@@ -19,6 +19,10 @@ const PLAIN: [RegExp, string][] = [
   [/insufficient funds|exceeds the balance|gas required exceeds/i, "Your wallet needs a little test BNB for the network fee."],
   [/chain mismatch|does not match the target chain|chain not configured|unrecognized chain/i, "Your wallet is on another network. Switch to BNB Chain testnet."],
   [/failed to fetch|http request failed|timed? ?out|took too long|too many requests|\b429\b|network ?error/i, "The network did not answer. Wait a moment, then try again."],
+  [/DelegationExpiryUnchanged/i, "It is already shared until then. Pick another end date to change it."],
+  [/DelegationNotFound|DelegationExpired/i, "These orders are not shared with this wallet any more."],
+  [/DelegationNotPropagated/i, "Zama has not seen the permission yet. Wait a minute, then try again."],
+  [/DelegationCooldown/i, "You just changed this permission. Wait a few seconds, then try again."],
   [/nonce/i, "Your wallet has another transaction waiting. Let it finish, then try again."],
 ];
 const nameIn = (text: string) => {

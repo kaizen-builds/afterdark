@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml/badge.svg)](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml)
 [![Sourcify](https://img.shields.io/badge/Sourcify-15%2F15%20verified-08773f)](#contracts)
-[![tests](https://img.shields.io/badge/tests-60%20passing-08773f)](#run-it-yourself)
-[![verify](https://img.shields.io/badge/npm%20run%20verify-138%2F138%20checks-08773f)](#check-it-yourself)
+[![tests](https://img.shields.io/badge/tests-62%20passing-08773f)](#run-it-yourself)
+[![verify](https://img.shields.io/badge/npm%20run%20verify-140%2F140%20checks-08773f)](#check-it-yourself)
 [![live](https://img.shields.io/badge/live-BNB%20Chain%20testnet-0a0a0a)](https://afterdark-trade.vercel.app)
 
 **A stop-loss and a take-profit in one order, hidden until it sells.**
@@ -36,6 +36,8 @@ see it and push the price to it.
   is ever opened. The two prices are never sent for public decryption, not even after the sale.
 - **The price is signed by Chainlink's own nodes,** new about once a minute, and the contract checks the signatures.
   [The price](#the-price).
+- **You decide who else can read it.** **Share** lets one wallet read all your orders for one coin until a date you pick.
+  You can stop it earlier. [Who can read an order](#who-can-read-an-order).
 - **Nobody is in charge.** There is no owner, no pause and no upgrade. Anyone can check any order. Only its owner can
   cancel it.
 
@@ -48,8 +50,8 @@ see it and push the price to it.
 | Signatures needed for a price | **6** of Chainlink's 16 nodes, checked on chain for about 100,000 gas |
 | A stranger reading a hidden price or a waiting amount | **refused**, 15 of 15 tries |
 | Contracts verified on Sourcify | **15 of 15** |
-| Tests | **60**: 35 for the contracts, 25 for the web code |
-| `npm run verify`, no key needed | **138 checks**, all passing on 24 Dec 2026 |
+| Tests | **62**: 35 for the contracts, 27 for the web code |
+| `npm run verify`, no key needed | **140 checks**, all passing on 29 Dec 2026 |
 
 ## Try it
 
@@ -99,6 +101,7 @@ cd web && npm ci && npm run verify
 | Which price decides a sale? | Only Chainlink's signed price. The chart shows Binance's, only to look at. [The price](#the-price) |
 | What if the checker goes offline? | Anyone can do its job from the app or a script. It has no special rights, and `check` and `resolve` are open to everyone. Until someone checks, nothing sells and the owner can cancel. [The checker](#the-checker) |
 | Does it sell at exactly the price you set? | No. Your price decides when, not how much. A sale under 97% of the market is refused, and the owner can retry or cancel. [Limits](#limits) |
+| Who can decrypt an order? | Its owner, and anyone the owner shares it with. [Who can read an order](#who-can-read-an-order) |
 | What leaks? | [What is private and what is not](#what-is-private-and-what-is-not) and [Limits](#limits) |
 
 ## How it works
@@ -141,6 +144,8 @@ load only when you ask for it. For any other phone wallet, open the page in the 
 | --- | --- | --- |
 | Encrypt the two prices and the amount in the browser | `sdk.encrypt` | [`web/src/app/Ticket.tsx`](web/src/app/Ticket.tsx) |
 | Let only the owner read their orders and balance | `sdk.permits.grantPermit`, `sdk.decryption.decryptValues` | [`web/src/app/use.tsx`](web/src/app/use.tsx) |
+| Let one other wallet read your orders for one coin, and stop it | `sdk.delegations.delegateDecryption`, `revokeDelegation` | [`web/src/app/Share.tsx`](web/src/app/Share.tsx) |
+| Read orders someone shared with you | `sdk.permits.grantDelegationPermit`, `sdk.decryption.delegatedDecryptValues` | [`web/src/app/use.tsx`](web/src/app/use.tsx) |
 | Get the signed answer to a check: wait or sell | `sdk.decryption.decryptPublicValues` | [`web/src/app/Orders.tsx`](web/src/app/Orders.tsx) |
 | Withdraw cUSDC as plain test USDC, and finish one that was interrupted | `unshieldAll`, `getPendingUnshield`, `resumeUnshield` | [`web/src/app/Orders.tsx`](web/src/app/Orders.tsx) |
 | The same steps in the scripts | `@zama-fhe/sdk` for Node | [`web/scripts`](web/scripts) |
@@ -160,6 +165,22 @@ The contract uses `@fhevm/solidity` for the comparison and OpenZeppelin's ERC-79
 | Wallet address, coin, time it was placed | Public | Public |
 
 Coins are visible when you first move them into the private balance. A small number of users makes guessing easier.
+
+### Who can read an order
+
+- **You.** You sign once in your wallet, for free, and Zama opens your own numbers for you.
+- **Anyone you share with.** Press **Share** under My orders, enter their wallet address and pick an end date. They open
+  your link, sign once and see both prices and the amount. They cannot move your coins or cancel an order.
+- **Nobody else,** unless enough of Zama's 13 operators joined up. We have no special access.
+
+Zama gives this permission for a whole contract, not for one order. So a viewer sees **all your orders for that coin, old
+and new**, until the end date. Your other coins and your cUSDC balance stay closed to them. Everyone can see that you gave
+an address access, but not your numbers. Stopping works for the future only: what someone has already read, they know.
+
+We tried it with two of our own test wallets. The viewer was refused before, and Zama opened the numbers 8 seconds after
+the [owner shared them](https://testnet.bscscan.com/tx/0x26ff4579cec0a1200ff7d90e6fa83307c847d0bc917657d9aedd033adcb1ff45). Orders for another coin and the cUSDC balance were refused. After the owner
+[stopped sharing](https://testnet.bscscan.com/tx/0x3fceed3138bd3c393ba7a73093c0e3be9e95e8f044f5df1fa3b7e7802b5b1084), the viewer was refused again. Every step is in
+[`share-run-btc.json`](contracts/deployments/share-run-btc.json).
 
 ## The price
 
@@ -254,11 +275,12 @@ Nothing here is ready for real money yet. This is what has to change, in order:
 | --- | --- | --- |
 | Coins | Test BTC, BNB and ETH that we made | BTCB, WBNB and ETH on BNB Chain, shielded the same way |
 | Price | Our bridge brings Chainlink's signed prices over | Chainlink's own mainnet feeds, read directly. No bridge, and a much shorter limit than 3 hours |
+| Amount at the sale | Public once a check finds your price, because PancakeSwap is a public exchange | A private way to sell, so the amount is never opened. This needs a new contract, and we have not built it |
 | Sale | Our own small pools, moved to the market price by a helper contract | Real PancakeSwap pools and no helper. The contract sells through one direct pair today, so it needs a way to pick a pool with enough money in it |
 | Bots at the sale | The 97% floor | A tighter floor and a private route for the sale. That alone is not enough, because the amount can be read a few seconds earlier |
 | Checks | One checker of ours, and anyone who presses "Check price" | Several independent checkers, paid a small fee for each check |
 | A check that gets no answer | The order waits for Zama, with no time limit | A way for the owner to get out after a set time, without being paid twice if the answer comes late |
-| Safety | 60 tests, no audit | An outside audit of the contracts before any real money |
+| Safety | 62 tests, no audit | An outside audit of the contracts before any real money |
 
 **What it would cost to run.** In our testnet transactions, checking one order used about 390,000 gas, or about 620,000
 when it also brought a new Chainlink price. Bringing back the answer and selling used about 882,000. At BNB Chain's
@@ -276,7 +298,7 @@ Afterdark cannot go live before that.
 
 ```
 cd contracts && npm ci && npx hardhat test     # 35 tests
-cd web && npm ci && npm test                   # 25 tests
+cd web && npm ci && npm test                   # 27 tests
 npm run dev                                    # the site and the app
 npm run verify                                 # everything above, checked on chain
 ```

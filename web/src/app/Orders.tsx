@@ -8,7 +8,9 @@ import { NO_HIGH, NO_LOW, units } from "../lib/amount";
 import { explain } from "../lib/errors";
 import { signedPrice, type Signed } from "../lib/live";
 import { kept } from "../lib/purse";
-import { Ago, balanceOf, carry, ConnectButton, retry, Status, SwitchButton, Tx, useAction, useMe, useMyOrders, useRead, useRefresh, useSend, useStreet } from "./use";
+import type { Shared } from "../lib/share";
+import { ShareWindow } from "./Share";
+import { Ago, balanceOf, carry, ConnectButton, retry, Status, SwitchButton, Tx, useAction, useMe, useMyOrders, useRead, useReadShared, useRefresh, useSend, useStreet } from "./use";
 
 type Prices = Record<Sym, Price> | undefined;
 type Secret = { amount: bigint; low: bigint; high: bigint };
@@ -91,14 +93,16 @@ function Row({ o, now, mine, own, secret, stay }: { stay: () => void; o: Order; 
   );
 }
 
-export type View = "mine" | "all";
+export type View = "mine" | "all" | "shared";
 const SHORT = 6; // orders shown before "Show all"
 const heads = <div className="row heads" aria-hidden="true"><span>Order</span><span>Stop-loss</span><span>Take-profit</span><span>Amount</span><span>Status</span><span /></div>;
-/** The table under the chart: your own orders, or everyone's exactly as the public sees them. */
-export function Book({ prices, view, setView }: { prices: Prices; view: View; setView: (v: View) => void }) {
+/** The table under the chart: your own orders, someone's who let you read them, or everyone's exactly as the public sees them. */
+export function Book({ prices, view, setView, from }: { prices: Prices; view: View; setView: (v: View) => void; from: Shared | null }) {
   const { me, connected, wrong } = useMe();
   const own = useMyOrders(wrong ? undefined : me), all = useStreet();
-  const read = useRead(), a = useAction(), [whole, setWhole] = useState(false);
+  const theirs = useMyOrders(view === "shared" ? from?.owner : undefined);
+  const read = useRead(), readShared = useReadShared(), a = useAction(), b = useAction(), [whole, setWhole] = useState(false), [sharing, setSharing] = useState(false);
+  const [opened, setOpened] = useState<{ of: string; got: Record<string, Secret> } | null>(null);
   const [secrets, setSecrets] = useState<Record<string, Secret> | null>(null);
   const [cash, setCash] = useState<{ handle: string; value: bigint } | null>(null);
   const money = useQuery({ queryKey: ["cash", me], enabled: !!me && !wrong, refetchInterval: 15_000, queryFn: () => client.readContract({ address: CUSD, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [me!] }) }).data;
@@ -108,6 +112,14 @@ export function Book({ prices, view, setView }: { prices: Prices; view: View; se
     const got = await read([...list.flatMap((o) => [o.amount, o.low, o.high].map((handle) => ({ handle, at: COINS[o.coin].afterdark }))), { handle: purse, at: CUSD }], say);
     setSecrets(Object.fromEntries(list.map((o, i) => [key(o), { amount: got[i * 3] as bigint, low: got[i * 3 + 1] as bigint, high: got[i * 3 + 2] as bigint }])));
     setCash({ handle: purse, value: got.at(-1) as bigint });
+    return null;
+  });
+  const guest = view === "shared" && !!from, self = guest && me?.toLowerCase() === from.owner.toLowerCase();
+  const of = guest ? `${from.owner}-${from.coin}-${me}`.toLowerCase() : "", open = opened?.of === of ? opened.got : null;
+  const openTheirs = () => b.run("Sign to read the orders shared with you. This is free", async (say) => {
+    const list = (theirs.data ?? []).filter((o) => o.coin === from!.coin);
+    const got = await readShared(from!.owner, COINS[from!.coin].afterdark, list.flatMap((o) => [o.amount, o.low, o.high]), say);
+    setOpened({ of, got: Object.fromEntries(list.map((o, i) => [key(o), { amount: got[i * 3]!, low: got[i * 3 + 1]!, high: got[i * 3 + 2]! }])) });
     return null;
   });
   const sdk = useZamaSDK(), refresh = useRefresh();
@@ -131,32 +143,38 @@ export function Book({ prices, view, setView }: { prices: Prices; view: View; se
   });
   // A balance that was never paid into has no code at all. One that is known to be empty needs no button.
   const paid = !!money && BigInt(money) !== 0n && !(cash?.handle === money && cash.value === 0n);
-  const shown = secrets !== null, mine = view === "mine", orders = mine ? own : all;
+  const shown = secrets !== null, mine = view === "mine", orders = mine ? own : guest ? theirs : all;
   // A row once shown stays, so an order that ends and moves down the list keeps its message.
   const seen = useRef(new Set<string>());
-  const list = (orders.data ?? []).filter((o, i) => whole || i < SHORT || seen.current.has(key(o)));
+  const rows = guest ? orders.data?.filter((o) => o.coin === from.coin) : orders.data;
+  const list = (rows ?? []).filter((o, i) => whole || i < SHORT || seen.current.has(key(o)));
   useEffect(() => { for (const o of list) seen.current.add(key(o)); });
   return (
     <section className="book" id="book" aria-label="Orders">
       <div className="tabs">
-        <div role="group" aria-label="Which orders"><button type="button" aria-pressed={mine} onClick={() => setView("mine")}>My orders</button><button type="button" aria-pressed={!mine} onClick={() => setView("all")}>All orders</button></div>
+        <div role="group" aria-label="Which orders"><button type="button" aria-pressed={mine} onClick={() => setView("mine")}>My orders</button><button type="button" aria-pressed={!mine && !guest} onClick={() => setView("all")}>All orders</button>{from && <button type="button" aria-pressed={guest} onClick={() => setView("shared")}>Shared with me</button>}</div>
         {mine && connected && !wrong && (!!own.data?.length || !!half || paid) && <div className="purse">
           <span>Private cUSDC</span> <b className="num" data-testid="cash">{shown && cash && (!money || cash.handle === money) ? usd(Number(cash.value) / 1e6, 2) : "••••••"}</b>
           <button type="button" className="btn sm" disabled={!!a.busy} onClick={() => (shown ? setSecrets(null) : void reveal())}>{shown ? "Hide" : "Show my numbers"}</button>
+          {!!own.data?.length && <button type="button" className="btn sm" onClick={() => setSharing(true)}>Share</button>}
           {(half || paid) && <button type="button" className="btn sm" disabled={!!a.busy} onClick={() => void withdraw()}>{half ? "Finish withdrawal" : "Withdraw"}</button>}
         </div>}
+        {guest && connected && !wrong && !self && !!rows?.length && <div className="purse"><button type="button" className="btn sm" disabled={!!b.busy} onClick={() => (open ? setOpened(null) : void openTheirs())}>{open ? "Hide" : "Show their numbers"}</button></div>}
       </div>
-      <p className="hint">{mine ? "Cancel gives your test coins back until an order sells, except while a check is running. Checking a price costs a little test BNB." : "This is what everyone sees. Anyone can check an order's price, for a little test BNB."}{mine && paid && " Withdraw turns cUSDC into plain test USDC, and that amount is public."}</p>
-      {mine && <Status a={a} />}
+      {sharing && me && <ShareWindow me={me} first={own.data?.[0]?.coin ?? "BTC"} close={() => setSharing(false)} />}
+      <p className="hint">{guest ? `The ${from.coin} orders of ${short(from.owner)}. Only a wallet they gave access to can open the numbers.` : mine ? "Cancel gives your test coins back until an order sells, except while a check is running. Checking a price costs a little test BNB." : "This is what everyone sees. Anyone can check an order's price, for a little test BNB."}{mine && paid && " Withdraw turns cUSDC into plain test USDC, and that amount is public."}</p>
+      {mine && <Status a={a} />}{guest && <Status a={b} />}
       {mine && !connected ? <p className="none">Connect your wallet to see your orders.</p>
-        : mine && wrong ? <div className="none"><SwitchButton /></div>
+        : guest && !connected ? <div className="none"><p>Connect the wallet they shared with.</p><ConnectButton className="btn sm" first={() => setView("shared")} /></div>
+        : self ? <p className="none">This is your own link. Send it to the person you shared with.</p>
+        : (mine || guest) && wrong ? <div className="none"><SwitchButton /></div>
         : orders.isError ? <p className="none bad">The network did not answer. Trying again.</p>
-        : !orders.data ? <><p className="sr" role="status">Loading orders</p>{heads}<ul aria-hidden="true">{Array.from({ length: SHORT }, (_, i) => <li key={i} className="row skel"><div className="id" /><div /><div /><div /><div className="state" /><div className="acts" /></li>)}</ul></>
-        : orders.data.length === 0 ? <p className="none">You have no orders yet. Set your prices above and place one.</p>
+        : !rows ? <><p className="sr" role="status">Loading orders</p>{heads}<ul aria-hidden="true">{Array.from({ length: SHORT }, (_, i) => <li key={i} className="row skel"><div className="id" /><div /><div /><div /><div className="state" /><div className="acts" /></li>)}</ul></>
+        : rows.length === 0 ? <p className="none">{guest ? `This wallet has no ${from.coin} orders.` : "You have no orders yet. Set your prices above and place one."}</p>
         : <>
           {heads}
-          <ul>{list.map((o) => <Row key={key(o)} o={o} now={prices?.[o.coin]} own={mine} stay={() => setView("all")} mine={!!me && me.toLowerCase() === o.owner.toLowerCase()} secret={mine ? secrets?.[key(o)] : undefined} />)}</ul>
-          {list.length < orders.data.length && <button type="button" className="btn sm more" onClick={() => setWhole(true)}>Show all {orders.data.length}</button>}
+          <ul>{list.map((o) => <Row key={key(o)} o={o} now={prices?.[o.coin]} own={mine} stay={() => setView("all")} mine={!!me && me.toLowerCase() === o.owner.toLowerCase()} secret={mine ? secrets?.[key(o)] : guest ? open?.[key(o)] : undefined} />)}</ul>
+          {list.length < rows.length && <button type="button" className="btn sm more" onClick={() => setWhole(true)}>Show all {rows.length}</button>}
         </>}
     </section>
   );

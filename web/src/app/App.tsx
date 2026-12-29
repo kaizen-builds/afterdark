@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
 import { COINS, EXPLORER, short, SYMBOLS } from "../lib/chain";
+import { sharedFrom, type Shared } from "../lib/share";
 import { ConnectButton, useMe, useMyOrders, usePrices } from "./use";
 import { Book, type View } from "./Orders";
 import { Desk } from "./Ticket";
 import { openWallets, WalletWindow } from "./Wallets";
 
-/** One screen: the market, the ticket, and the orders under the chart. #/orders and #/all open the table. */
+/** One screen: the market, the ticket, and the orders under the chart. #/orders, #/all and #/shared/… open the table. */
 export function App() {
   const { me, connected } = useMe();
   const prices = usePrices();
   const [view, setView] = useState<View | null>(null);
+  const [from, setFrom] = useState<Shared | null>(null);
   const live = useMyOrders(me).data?.filter((o) => o.state !== "Sold" && o.state !== "Closed").length ?? 0;
   const go = useCallback(() => {
-    const to = window.location.hash === "#/orders" ? "mine" : window.location.hash === "#/all" ? "all" : null;
+    const to = window.location.hash === "#/orders" ? "mine" : window.location.hash === "#/all" ? "all" : sharedFrom(window.location.hash) ? "shared" : null;
+    if (to === "shared") setFrom(sharedFrom(window.location.hash));
     if (to) setView(to);
     if (to) document.getElementById("book")?.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
   }, []);
@@ -34,7 +37,7 @@ export function App() {
           ? <button type="button" className="btn sm" title="Your wallet" onClick={openWallets}>{short(me)}</button>
           : <ConnectButton className="btn main sm" label="Connect" />}
       </header>
-      <main><Desk prices={prices}><Book prices={prices} view={view ?? (connected ? "mine" : "all")} setView={setView} /></Desk></main>
+      <main><Desk prices={prices}><Book prices={prices} view={view ?? (connected ? "mine" : "all")} setView={setView} from={from} /></Desk></main>
       <WalletWindow />
       <footer>
         <p>Test money only, unaudited. The test coins and pools are ours. USDC and cUSDC are Zama's test versions. None of it is worth anything.</p>

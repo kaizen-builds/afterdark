@@ -34,6 +34,18 @@ body { font-size: 16px; }
 .pair .ways { display: flex; justify-content: space-between; }
 .pair .who { display: flex; align-items: center; gap: 8px; }
 .pair .who small { display: block; color: var(--mute); font-size: 14px; }
+.share label, .share .until { margin-top: 8px; font-weight: 620; }
+.share .box { height: auto; padding: 8px 16px; }
+.share textarea { flex: 1; min-width: 0; border: 0; background: none; outline: 0; resize: none; overflow-wrap: anywhere; color: inherit; font: 500 16px/1.5 var(--mono); }
+.share textarea::placeholder { color: #767676; }
+.share .chips button { font-family: var(--font); }
+.share .chips { margin-top: 0; }
+.share .field { margin-top: 0; }
+.share .copy { overflow-wrap: anywhere; font-size: 14px; }
+.wallets.share ul { margin: 8px 0 0; }
+.share li small { display: block; margin-left: 0; }
+.share li .btn { margin-left: auto; }
+.wallets.share li > *:hover { background: none; }
 .hint { color: var(--mute); font-size: 14px; }
 .hint b { color: var(--ink); font-weight: 620; }
 .link { border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; min-height: 32px; }
@@ -123,6 +135,7 @@ code { white-space: nowrap; font-size: 14px; color: var(--mute); }
 .book > .hint { padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
 .book > .status:empty { display: none; }
 .none { padding-block: 32px 24px; color: var(--mute); }
+.none .btn { margin-top: 16px; }
 .row { display: grid; grid-template-columns: 96px repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr) auto; gap: 0 16px; align-items: center; min-height: 58px; padding: 8px var(--in); border-bottom: 1px solid var(--rule); font-size: 14px; }
 .row.heads { min-height: 36px; padding-block: 0; color: var(--mute); font-size: 14px; }
 .row .acts, .row.heads > :last-child { min-width: 216px; }

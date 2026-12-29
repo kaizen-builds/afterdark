@@ -1,0 +1,34 @@
+{
+  "chainId": 97,
+  "coin": "BTC",
+  "app": "0x536ab1d028d067b94daa3ab2cf18acff3a15e179",
+  "owner": "0xF0e2EBE14b7e8F8b74C6f5A982D647BA6fD072Ae",
+  "viewer": "0xF6cF34C03A6897551bCebc2c30aC378E7C8F8B98",
+  "steps": {
+    "before: the viewer tries to read": "refused: DelegationNotFoundError",
+    "owner shares": {
+      "tx": "0x26ff4579cec0a1200ff7d90e6fa83307c847d0bc917657d9aedd033adcb1ff45",
+      "until": "2026-12-30T17:56:25.000Z"
+    },
+    "Zama opened it after": {
+      "seconds": 8
+    },
+    "after: BTC #7, Closed": {
+      "amount": 0.1,
+      "stopLoss": 47030,
+      "takeProfit": 50420
+    },
+    "after: BTC #20, Waiting": {
+      "amount": 0.1,
+      "stopLoss": 43230,
+      "takeProfit": 53800
+    },
+    "after: ETH #12, never shared": "refused: DelegationNotFoundError",
+    "after: the owner's cUSDC balance, never shared": "refused: DelegationNotFoundError",
+    "owner stops sharing": {
+      "tx": "0x3fceed3138bd3c393ba7a73093c0e3be9e95e8f044f5df1fa3b7e7802b5b1084"
+    },
+    "stopped: the viewer tries again": "refused: DelegationNotFoundError"
+  },
+  "at": "2026-12-29T17:56:41.938Z"
+}
