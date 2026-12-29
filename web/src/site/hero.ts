@@ -8,7 +8,7 @@ import { mountPlot } from "../lib/plot";
 
 export function startHero(root: HTMLElement, still: boolean) {
   const $ = <T extends Element>(q: string) => root.querySelector<T>(q)!;
-  const age = document.querySelector<HTMLElement>("#age")!;
+  const age = document.querySelector<HTMLElement>("#age")!, source = document.querySelector<HTMLElement>("#source")!;
   const cover = $<HTMLElement>(".cover"), views = [...root.querySelectorAll<HTMLButtonElement>("[data-view]")];
   const coin = Object.fromEntries(SYMBOLS.map((s) => [s, $<HTMLButtonElement>(`[data-sym="${s}"]`)])) as Record<Sym, HTMLButtonElement>;
   const days = new Map<Sym, Candle[]>(), link = new Map<Sym, Price>(), set = new Map<Sym, { low: number; high: number }>();
@@ -47,9 +47,10 @@ export function startHero(root: HTMLElement, still: boolean) {
     moved!.innerHTML = `${signed(q.change)} <small>24h</small>`;
     moved!.className = `num ch ${q.change > 0 ? "up" : q.change < 0 ? "down" : ""}`;
   }
-  const history = async (s: Sym) => readCandles(s, "1D").catch(async () => {
+  const history = async (s: Sym) => readCandles(s, "1D").then((c) => { source.textContent = "Binance"; return c; }, async () => {
     const day = lastDay(await readHistory(COINS[s]), edge());
     if (day.length < 2) throw new Error("no prices");
+    source.textContent = "Chainlink too";
     return candles(day, 48);
   });
   async function load(s: Sym) {
@@ -69,7 +70,7 @@ export function startHero(root: HTMLElement, still: boolean) {
   for (const s of SYMBOLS) coin[s].addEventListener("click", () => { touched = true; sym = s; draw(); void load(s); });
   for (const b of views) b.addEventListener("click", () => { touched = true; everyone = b.dataset.view === "all"; draw(); });
   $("#place").addEventListener("click", () => {
-    if (touched && set.has(sym)) saveDraft({ sym, at: Object.fromEntries([...set].map(([s, v]) => [s, { low: String(v.low), high: String(v.high) }])) });
+    if (set.has(sym)) saveDraft({ sym, at: touched ? Object.fromEntries([...set].map(([s, v]) => [s, { low: String(v.low), high: String(v.high) }])) : { [sym]: { lowBy: START.low, highBy: START.high } } });
   });
 
   draw();

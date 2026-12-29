@@ -5,7 +5,7 @@ import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { useConnection, useSwitchChain, useWriteContract } from "wagmi";
 import type { Address, Hex } from "viem";
 import { ago, CHAIN, client, COINS, CUSD, EXPLORER, readCount, readHistory, readOrder, readPrice, APP_ABI, short, SYMBOLS, TOKEN_ABI, usd, type Coin, type Order, type Price, type Sym } from "../lib/chain";
-import { candles, edge, lastDay } from "../lib/chart";
+import { candles, edge, lastDay, type Candle } from "../lib/chart";
 import { readCandles, SPANS, watchTicks, type Span, type Ticks } from "../lib/ticker";
 import { explain } from "../lib/errors";
 import { keep } from "../lib/purse";
@@ -31,12 +31,15 @@ export function useTicks() {
   return t;
 }
 
-/** Candles from Binance. If it does not answer, the day can still be drawn from Chainlink's readings. */
+/** Candles from Binance. Some networks block it. Then the same chart is drawn from Chainlink's own past prices, and says so. */
+export interface Past { bars: Candle[]; from: "Binance" | "Chainlink" }
 const candlesOf = (sym: Sym, span: Span) => ({
   queryKey: ["candles", sym, span], staleTime: 20_000, gcTime: Infinity, retry: 1,
-  queryFn: () => readCandles(sym, span).catch(async (e) => {
-    if (span !== "1D") throw e;
-    return candles(lastDay(await readHistory(COINS[sym]), edge()), 48);
+  queryFn: (): Promise<Past> => readCandles(sym, span).then((bars) => ({ bars, from: "Binance" as const }), async () => {
+    const { n, every, length } = SPANS[span], now = span === "1D" ? edge() : Date.now() / 1000;
+    const seen = lastDay(await readHistory(COINS[sym], every), now, length);
+    if (seen.length < 2) throw new Error("No past prices came back");
+    return { bars: candles(seen, n), from: "Chainlink" };
   }),
 });
 export const useCandles = (sym: Sym, span: Span) => useQuery({ ...candlesOf(sym, span), refetchInterval: span === "1H" ? 20_000 : 60_000 });

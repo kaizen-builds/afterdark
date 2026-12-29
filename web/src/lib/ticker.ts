@@ -18,10 +18,10 @@ export function readTicks(rows: { symbol: string; lastPrice: string; openPrice: 
   return { BTC: of("BTC"), BNB: of("BNB"), ETH: of("ETH") };
 }
 
-/** What a trader can look at: how long one candle is, and how many there are. */
+/** What a trader can look at: how long one candle is, and how many there are. `every` and `length` are for Chainlink's own prices, when Binance does not answer. */
 export const SPANS = {
-  "1H": { interval: "1m", n: 60, name: "hour" }, "1D": { interval: "30m", n: 48, name: "24 hours" },
-  "1W": { interval: "4h", n: 42, name: "week" }, "1M": { interval: "1d", n: 30, name: "month" },
+  "1H": { interval: "1m", n: 60, name: "hour", every: 1, length: 3_600 }, "1D": { interval: "30m", n: 48, name: "24 hours", every: 4, length: 86_400 },
+  "1W": { interval: "4h", n: 42, name: "week", every: 29, length: 604_800 }, "1M": { interval: "1d", n: 30, name: "month", every: 126, length: 2_592_000 },
 } as const;
 export type Span = keyof typeof SPANS;
 export const readKlines = (rows: unknown[][]): Candle[] =>

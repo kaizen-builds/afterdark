@@ -32,12 +32,13 @@ export async function livePrice(sym: LiveSym): Promise<LivePrice> {
   return { round: r[0], raw: r[1], usd: Number(r[1]) / 1e8, at: Number(r[2]) };
 }
 
-const EVERY = 4, ROUNDS = 340; // one reading in four: about every 4 or 5 minutes, for a little over a day
-export async function liveHistory(sym: LiveSym): Promise<{ at: number; usd: number }[]> {
+/** Past prices, `every` rounds apart. A round is about 66 seconds, so 4 apart reaches a little over a day back. */
+const ROUNDS = 340;
+export async function liveHistory(sym: LiveSym, every = 4): Promise<{ at: number; usd: number }[]> {
   const { round } = await livePrice(sym);
   const got = await mainnet.multicall({
     batchSize: 8_192,
-    contracts: Array.from({ length: ROUNDS }, (_, i) => ({ address: CHAINLINK[sym], abi: ABI, functionName: "getRoundData", args: [round - BigInt(i * EVERY)] }) as const),
+    contracts: Array.from({ length: ROUNDS }, (_, i) => ({ address: CHAINLINK[sym], abi: ABI, functionName: "getRoundData", args: [round - BigInt(i * every)] }) as const),
   });
   const out = got.flatMap((r) => (r.status === "success" && r.result[1] > 0n ? [{ at: Number(r.result[2]), usd: Number(r.result[1]) / 1e8 }] : []));
   if (!out.length) throw new Error("No past prices came back");

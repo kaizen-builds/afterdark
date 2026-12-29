@@ -82,7 +82,7 @@ export async function readPrice(coin: Coin): Promise<Price> {
     return { raw: r[1], usd: Number(r[1]) / 1e8, at: Number(r[3]) };
   }
 }
-export const readHistory = (coin: Coin) => liveHistory(coin.sym);
+export const readHistory = (coin: Coin, every?: number) => liveHistory(coin.sym, every);
 
 export interface Order {
   coin: Sym; id: number; owner: Address; state: StateName; roundId: bigint; price: number;

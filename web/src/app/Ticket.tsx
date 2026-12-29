@@ -6,22 +6,26 @@ import { APP_ABI, client, COINS, MARKET_ABI, MAX_PRICE_AGE, SYMBOLS, TOKEN_ABI, 
 import { bare, NO_HIGH, NO_LOW, parsePrice, pretty, parseSize, reached, units } from "../lib/amount";
 import { follow, quote, signed } from "../lib/chart";
 import type { Span } from "../lib/ticker";
-import { away, MOST, SIZE, START, takeDraft, tidy } from "../lib/draft";
+import { away, MOST, readDraft, saveDraft, SIZE, START, tidy, type Written } from "../lib/draft";
 import { keep, kept } from "../lib/purse";
 import { Ago, carry, ConnectButton, retry, Status, SwitchButton, Tick, Tx, useAction, useCandles, useMe, useOtherRanges, useRead, ZamaBusy, useRefresh, useSend, useTicks } from "./use";
 import { Chart } from "./Chart";
 
 /** Free test coins per tap, in whole coins. */
-type Form = { size?: string; low?: string; high?: string; lowBy?: number | undefined; highBy?: number | undefined }; // By: the preset that set it
 const FREE: Record<Sym, bigint> = { BTC: 1n, BNB: 50n, ETH: 10n };
 const MONTH = 30 * 86_400;
-const DRAFT = takeDraft();
+const DRAFT = readDraft();
+/** A price a preset set is worked out again from the market. One that was typed or dragged stays as it is. */
+const again = ({ size, low, high, lowBy, highBy }: Written): Written => ({
+  ...(size === undefined ? {} : { size }), ...(lowBy !== undefined ? { lowBy } : low === undefined ? {} : { low: pretty(low) }), ...(highBy !== undefined ? { highBy } : high === undefined ? {} : { high: pretty(high) }),
+});
 
 export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefined; children: ReactNode }) {
   const { me, connected, wrong } = useMe();
   const [sym, setSym] = useState<Sym>(DRAFT?.sym ?? "BTC");
   // Each coin keeps its own numbers, so looking at another coin never loses them.
-  const [forms, setForms] = useState<Partial<Record<Sym, Form>>>(() => Object.fromEntries(Object.entries(DRAFT?.at ?? {}).map(([s, v]) => [s, { low: pretty(v.low), high: pretty(v.high) }])));
+  const [forms, setForms] = useState<Partial<Record<Sym, Written>>>(() => Object.fromEntries(Object.entries(DRAFT?.at ?? {}).map(([s, v]) => [s, again(v)])));
+  useEffect(() => { if (Object.keys(forms).length) saveDraft({ sym, at: forms }); }, [sym, forms]);
   const { size = SIZE[sym], low = "", high = "", lowBy, highBy } = forms[sym] ?? {};
   const [last, setLast] = useState<"low" | "high">("low"); // the price changed last: a problem between the two shows there
   const [typing, setTyping] = useState(0);
@@ -31,18 +35,18 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
 
   const ticks = useTicks(), market = ticks?.[sym].usd ?? now?.usd;
   const [span, setSpan] = useState<Span>("1D");
-  const days = { BTC: useCandles("BTC", "1D").data, BNB: useCandles("BNB", "1D").data, ETH: useCandles("ETH", "1D").data };
-  const past = useCandles(sym, span), bars = past.data ? follow(past.data, market) : [];
+  const days = { BTC: useCandles("BTC", "1D").data?.bars, BNB: useCandles("BNB", "1D").data?.bars, ETH: useCandles("ETH", "1D").data?.bars };
+  const past = useCandles(sym, span), bars = past.data ? follow(past.data.bars, market) : [];
   useOtherRanges(sym, !!days[sym]);
   const quoted = (x: Sym) => ticks?.[x] ?? (days[x] ? quote(follow(days[x], prices?.[x].usd)) : null), today = quoted(sym);
   const at = (pct: number, s = sym) => (prices ? pretty(String(away(s, prices[s].usd, pct))) : "");
-  const edit = (patch: Form) => {
+  const edit = (patch: Written) => {
     // A new number is no longer the preset's. The same number with or without its commas still is.
     if (patch.low !== undefined && bare(patch.low) !== bare(low)) patch = { lowBy: undefined, ...patch };
     if (patch.high !== undefined && bare(patch.high) !== bare(high)) patch = { highBy: undefined, ...patch };
     setForms((f) => ({ ...f, [sym]: { ...f[sym], ...patch } })); if ("low" in patch) setLast("low"); if ("high" in patch) setLast("high"); setDone(null); };
   useEffect(() => {
-    if (prices) setForms((f) => Object.fromEntries(SYMBOLS.map((s) => [s, { low: at(START.low, s), high: at(START.high, s), ...(f[s]?.low === undefined ? { lowBy: START.low } : {}), ...(f[s]?.high === undefined ? { highBy: START.high } : {}), ...f[s] }])));
+    if (prices) setForms((f) => Object.fromEntries(SYMBOLS.map((s) => [s, { ...f[s], ...(f[s]?.low === undefined ? { low: at(f[s]?.lowBy ?? START.low, s), lowBy: f[s]?.lowBy ?? START.low } : {}), ...(f[s]?.high === undefined ? { high: at(f[s]?.highBy ?? START.high, s), highBy: f[s]?.highBy ?? START.high } : {}) }])));
   }, [!!prices]); // eslint-disable-line
   const pick = (s: Sym) => { setSym(s); setTyping(0); setDone(null); };
   // The chart follows a typed price at once when it is near the market. A half-typed one waits for a pause, or the chart would jump at every digit.
@@ -157,7 +161,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const lines = useRef({ low: lowUsd, high: highUsd });
   const near = (usd: number | null) => usd !== null && !!market && Math.abs(usd / market - 1) < 0.3;
   lines.current = { low: !typing || near(lowUsd) ? lowUsd : lines.current.low, high: !typing || near(highUsd) ? highUsd : lines.current.high };
-  const worth = (price: number | null | undefined) => (price && s.ok ? usd((Number(s.value) / 1e6) * price, 0) : "–");
+  const worth = (price: number | null | undefined) => (price && s.ok && !wrongSize ? usd((Number(s.value) / 1e6) * price, 0) : "–");
   const mine = [["Stop-loss", !lo.ok ? "Needs fixing" : lowUsd === null ? "Not set" : usd(lowUsd)], ["Take-profit", !hi.ok ? "Needs fixing" : highUsd === null ? "Not set" : usd(highUsd)], ["Amount", s.ok ? `${units(s.value)} test ${sym}` : "Needs fixing"]] as const;
 
   return (
@@ -176,7 +180,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
           <div><dt>Sells on Chainlink</dt><dd>{now ? <><span className="num">{usd(now.usd, 2)}</span> <small><Ago at={now.at} /></small></> : "…"}{stale && ", checks paused"}</dd></div>
         </dl>
       </section>
-      <Chart sym={sym} bars={bars} span={span} setSpan={setSpan} failed={past.isError} again={() => void past.refetch()} {...lines.current} locked={!!a.busy}
+      <Chart sym={sym} bars={bars} span={span} setSpan={setSpan} from={past.data?.from ?? "Binance"} failed={past.isError} again={() => void past.refetch()} {...lines.current} locked={!!a.busy}
         onMove={(side, v) => { setTyping(0); edit({ [side]: pretty(String(tidy(sym, v))) }); }} />
       <section className="ticket" aria-label="New order">
         <h2>Hide your sell price</h2>
@@ -185,7 +189,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         <div className="box"><input id="size" inputMode="decimal" autoComplete="off" value={size} aria-invalid={!!wrongSize} aria-describedby="size-note" disabled={!!a.busy} onChange={(e) => edit({ size: e.target.value })} onBlur={() => { if (s.ok && bare(size) !== size) edit({ size: bare(size) }); }} /><span>test {sym}</span></div>
         <p className="bad field" id="size-note" role="status">{wrongSize}</p>
         <p className="hold">
-          <span>{!connected ? `You get ${FREE[sym]} test ${sym} for free` : known === null ? "Balance is private" : known !== undefined ? `You hold ${units(known)} test ${sym}` : ""}</span>
+          <span>{!connected ? `You get ${FREE[sym]} test ${sym} for free. One order can sell up to ${units(MOST[sym])}.` : known === null ? "Balance is private" : known !== undefined ? `You hold ${units(known)} test ${sym}` : ""}</span>
           {connected && !wrong && wallet.data && known !== 0n && <button type="button" className="link" disabled={!!a.busy} onClick={() => void more()}>Get {String(FREE[sym])} more</button>}
         </p>
         <Level id="low" title="Stop-loss" hint="Sell if it falls to" value={low} by={lowBy} bad={wrongLow} warn={early === "stop" && !crossed ? soon("above") : null} set={(low, lowBy) => edit(lowBy ? { low, lowBy } : { low })} type={() => setTyping((n) => n + 1)} pcts={[-3, -5, -10]} at={at} now={now?.usd} off={!!a.busy} />
@@ -202,7 +206,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
         {a.busy && plan.length > 0 && <ol className="steps live">{plan.map((x) => <li key={x.key} className={x.done ? "done" : ""}>{x.label}{x.done && <span className="sr"> (done)</span>}</li>)}</ol>}
         <Status a={a} />
         {!connected && <p className="hint">You need a little test BNB for fees. <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">Get some free</a></p>}
-        <p className="hint">You can close this page after placing. The order sells at the first check that finds your price. Our checker can run late, so anyone can press "Check price" too.</p>
+        <p className="hint">You can close this page after placing. The order sells at the first check that finds your price. Our checker runs a few times a day, so that can be hours later. Anyone can press "Check price" at any time.</p>
         <p className="hint"><b>Just testing?</b> Set the stop-loss about 1% above the market price and place the order. Then press "Check price" to see it sell.</p>
         <table className="eyes">
           <thead><tr><td /><th scope="col">You see</th><th scope="col">Everyone else</th></tr></thead>

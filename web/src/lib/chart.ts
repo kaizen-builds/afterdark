@@ -4,11 +4,11 @@ export const DAY = 86_400;
 /** The chart ends at the next half hour, so finished candles stay still while the last one moves. */
 export const edge = (now = Date.now() / 1000) => Math.ceil(now / 1800) * 1800;
 
-/** Readings from the last 24 hours, oldest first, held flat up to now. */
-export function lastDay(points: Point[], now: number): Point[] {
+/** Readings from the last 24 hours, or another length, oldest first, held flat up to now. */
+export function lastDay(points: Point[], now: number, length = DAY): Point[] {
   const all = points.filter((p) => p.at <= now && p.usd > 0).sort((a, b) => a.at - b.at);
-  const inside = all.filter((p) => p.at > now - DAY), before = all.filter((p) => p.at <= now - DAY).at(-1);
-  const day = before ? [{ at: now - DAY, usd: before.usd }, ...inside] : inside;
+  const inside = all.filter((p) => p.at > now - length), before = all.filter((p) => p.at <= now - length).at(-1);
+  const day = before ? [{ at: now - length, usd: before.usd }, ...inside] : inside;
   const last = day.at(-1);
   return last && last.at < now ? [...day, { at: now, usd: last.usd }] : day;
 }

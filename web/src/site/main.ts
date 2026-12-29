@@ -34,7 +34,7 @@ async function refresh() {
     fill("#sealed", [o.coin, short(o.low, 14, 6), short(o.high, 14, 6), short(o.amount, 14, 6)]);
     $("#sealed-id").textContent = `Live from the chain, ${o.coin} order ${o.id}`;
   }
-  $("#fresh").textContent = `${counts.reduce((a, b) => a + b, 0)} test orders so far on BNB Chain testnet.`;
+  $("#fresh").textContent = `${counts.reduce((a, b) => a + b, 0)} orders placed so far on BNB Chain testnet, for all three coins.`;
 }
 const live = () => refresh().catch(() => { $("#fresh").textContent = "The network did not answer. Trying again soon."; });
 void live();

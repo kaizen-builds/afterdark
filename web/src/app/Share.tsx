@@ -63,6 +63,7 @@ export function ShareWindow({ me, first, close }: { me: Address; first: Sym; clo
           <Status a={a} />
           {link && <><p className="num copy">{link}</p><button type="button" className="btn" onClick={() => void copy()}>{copied ? "Copied" : "Copy link"}</button></>}
           {open.length > 0 && <ul aria-label="Who can read them now">{open.map(({ v, end }) => <li key={v}><div><span><b className="num">{short(v)}</b><small>until {day(end)}</small></span><button type="button" className="btn sm" disabled={!!a.busy} onClick={() => void stop(v)}>Stop</button></div></li>)}</ul>}
+          <p className="hint">Shared from another device? Enter that address above. If it can still read your {coin} orders, you can stop it here.</p>
         </form>
       </div>
     </dialog>

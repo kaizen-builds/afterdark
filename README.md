@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml/badge.svg)](https://github.com/kaizen-builds/afterdark/actions/workflows/ci.yml)
 [![Sourcify](https://img.shields.io/badge/Sourcify-15%2F15%20verified-08773f)](#contracts)
-[![tests](https://img.shields.io/badge/tests-62%20passing-08773f)](#run-it-yourself)
+[![tests](https://img.shields.io/badge/tests-63%20passing-08773f)](#run-it-yourself)
 [![verify](https://img.shields.io/badge/npm%20run%20verify-140%2F140%20checks-08773f)](#check-it-yourself)
 [![live](https://img.shields.io/badge/live-BNB%20Chain%20testnet-0a0a0a)](https://afterdark-trade.vercel.app)
 
@@ -50,7 +50,7 @@ see it and push the price to it.
 | Signatures needed for a price | **6** of Chainlink's 16 nodes, checked on chain for about 100,000 gas |
 | A stranger reading a hidden price or a waiting amount | **refused**, 15 of 15 tries |
 | Contracts verified on Sourcify | **15 of 15** |
-| Tests | **62**: 35 for the contracts, 27 for the web code |
+| Tests | **63**: 35 for the contracts, 28 for the web code |
 | `npm run verify`, no key needed | **140 checks**, all passing on 29 Dec 2026 |
 
 ## Try it
@@ -168,6 +168,17 @@ Coins are visible when you first move them into the private balance. A small num
 
 ### Who can read an order
 
+| | Everyone | Our checker | You | A wallet you share with |
+| --- | --- | --- | --- | --- |
+| Stop-loss and take-profit | No | No | Yes | Yes, until the end date |
+| Amount, while it waits | No | No | Yes | Yes, until the end date |
+| Amount, once a price is reached | Yes | Yes | Yes | Yes |
+| Dollars from one sale | Yes | Yes | Yes | Yes |
+| Your total cUSDC balance | No | No | Yes | No |
+| Your orders for another coin | No | No | Yes | No, unless you share that coin too |
+| Wallet, coin, time, and who you shared with | Yes | Yes | Yes | Yes |
+| Can cancel the order or move the coins | No | No | Yes, cancel | No |
+
 - **You.** You sign once in your wallet, for free, and Zama opens your own numbers for you.
 - **Anyone you share with.** Press **Share** under My orders, enter their wallet address and pick an end date. They open
   your link, sign once and see both prices and the amount. They cannot move your coins or cancel an order.
@@ -175,7 +186,8 @@ Coins are visible when you first move them into the private balance. A small num
 
 Zama gives this permission for a whole contract, not for one order. So a viewer sees **all your orders for that coin, old
 and new**, until the end date. Your other coins and your cUSDC balance stay closed to them. Everyone can see that you gave
-an address access, but not your numbers. Stopping works for the future only: what someone has already read, they know.
+an address access, but not your numbers. Stopping works for the future only: what someone has already read, they know. The app
+remembers in your browser who you shared with. On another device, enter the address again to see it and stop it.
 
 We tried it with two of our own test wallets. The viewer was refused before, and Zama opened the numbers 8 seconds after
 the [owner shared them](https://testnet.bscscan.com/tx/0x26ff4579cec0a1200ff7d90e6fa83307c847d0bc917657d9aedd033adcb1ff45). Orders for another coin and the cUSDC balance were refused. After the owner
@@ -198,7 +210,8 @@ The node list was read from prices that Chainlink's own contract accepted
 feed takes over until we deploy again. We only read the main network and send nothing there. This is our own bridge for
 testnet, not a Chainlink product.
 
-The number that moves every second and the candles in the app are Binance's public prices. They are only shown. They never decide a sale.
+The number that moves every second and the candles in the app are Binance's public prices. Where Binance is blocked, the
+same charts are drawn from Chainlink's past prices. They are only shown. They never decide a sale.
 
 ## Proof
 
@@ -232,8 +245,14 @@ left the others waiting.
 
 [`checker.yml`](.github/workflows/checker.yml) runs it on GitHub. Each run looks every half minute for 25 minutes.
 In one run it [sold an order for 1 test ETH](https://testnet.bscscan.com/tx/0x1eb8de7fc309aa9cc28321b99949307c9a9115d93df987ad748b36b82ff98023) 16 seconds after the order was
-placed. The stop-loss of that order was set above the market on purpose. GitHub can start a scheduled run late, so there
-can be gaps. GitHub first started it on schedule on 24 Dec 2026. Zama's test network was not answering then, so that run
+placed. The stop-loss of that order was set above the market on purpose.
+
+**There are long gaps.** The runs are planned twice an hour, but GitHub starts far fewer. From 25 to 29 Dec 2026 it
+started 3 to 5 a day, and the longest gap between two runs was 10 and a half hours. If a price is reached in a gap and
+nobody presses **Check price**, the order sells late, or not at all if the price goes back. A real product needs several
+checkers that never stop: see [Path to mainnet](#path-to-mainnet).
+
+GitHub first started it on schedule on 24 Dec 2026. Zama's test network was not answering then, so that run
 sold nothing. The next day a scheduled run made [the first sales nobody helped with](#proof). The sale above came from a run we started by hand.
 
 ## Contracts
@@ -249,7 +268,8 @@ All 15 contracts are verified on [Sourcify](https://sourcify.dev). The full list
 
 ## Limits
 
-- An order sells only after a check. Between checks, a price can come and go unseen.
+- An order sells only after a check. Between checks, a price can come and go unseen. Our checker can be away for hours:
+  [The checker](#the-checker).
 - Each order is checked at most once per Chainlink price, so about once a minute at best. A second check before the next
   price is refused.
 - A sale can come late, and at a different price than the one you set. It is refused if it would pay less than 97% of
@@ -280,7 +300,7 @@ Nothing here is ready for real money yet. This is what has to change, in order:
 | Bots at the sale | The 97% floor | A tighter floor and a private route for the sale. That alone is not enough, because the amount can be read a few seconds earlier |
 | Checks | One checker of ours, and anyone who presses "Check price" | Several independent checkers, paid a small fee for each check |
 | A check that gets no answer | The order waits for Zama, with no time limit | A way for the owner to get out after a set time, without being paid twice if the answer comes late |
-| Safety | 62 tests, no audit | An outside audit of the contracts before any real money |
+| Safety | 63 tests, no audit | An outside audit of the contracts before any real money |
 
 **What it would cost to run.** In our testnet transactions, checking one order used about 390,000 gas, or about 620,000
 when it also brought a new Chainlink price. Bringing back the answer and selling used about 882,000. At BNB Chain's
@@ -298,7 +318,7 @@ Afterdark cannot go live before that.
 
 ```
 cd contracts && npm ci && npx hardhat test     # 35 tests
-cd web && npm ci && npm test                   # 27 tests
+cd web && npm ci && npm test                   # 28 tests
 npm run dev                                    # the site and the app
 npm run verify                                 # everything above, checked on chain
 ```

@@ -49,7 +49,7 @@ function useCheck() {
   };
 }
 
-function Row({ o, now, mine, own, secret, stay }: { stay: () => void; o: Order; now: Price | undefined; mine: boolean; own: boolean; secret?: Secret | undefined }) {
+function Row({ o, now, mine, own, secret, stay, look }: { look: boolean; stay: () => void; o: Order; now: Price | undefined; mine: boolean; own: boolean; secret?: Secret | undefined }) {
   const a = useAction(), check = useCheck(), send = useSend(), refresh = useRefresh();
   const { me, connected, wrong } = useMe();
   const coin = COINS[o.coin], same = !!now && o.state === "Waiting" && Number(o.roundId) >= now.at;
@@ -73,7 +73,7 @@ function Row({ o, now, mine, own, secret, stay }: { stay: () => void; o: Order; 
       <div data-h="Take-profit">{secret ? <span className="num">{price(secret.high)}</span> : code(o.high)}</div>
       <div data-h="Amount">{secret ? <span className="num">{units(secret.amount)} test {o.coin}</span> : o.size > 0n ? <span className="num">{units(o.size)} test {o.coin}</span> : code(o.amount)}</div>
       <div data-h="Status" className="state"><span className={`pill ${o.state}`}>{WORD[o.state]}</span>{o.state === "Sold" && <span><b className="num">{usd(Number(o.proceeds) / 1e6, 2)}</b> <small>test dollars</small></span>}</div>
-      <div className="acts">
+      <div className="acts">{!look && <>
         {!connected && open && <ConnectButton className="btn sm" label={ask} first={stay} />}
         {connected && wrong && open && <SwitchButton className="btn sm" label={ask} />}
         {live && connected && !wrong && <>
@@ -81,10 +81,10 @@ function Row({ o, now, mine, own, secret, stay }: { stay: () => void; o: Order; 
           {o.state === "Unsold" && <button type="button" className="btn sm" disabled={!!a.busy} onClick={() => void act("Trying the sale again", coin.market, MARKET_ABI, "alignAndSell", [coin.afterdark, BigInt(o.id)], "Done. The state above is up to date.")}>Try the sale again</button>}
           {mine && o.state !== "Checking" && <button type="button" className="btn sm" disabled={!!a.busy} aria-label="Cancel order" onClick={() => void cancel()}>Cancel</button>}
         </>}
-      </div>
+      </>}</div>
       <div className="note">
         {empty && <p className="bad">This order locked nothing, because the wallet held less than the amount asked for. Cancel it and place it again.</p>}
-        {live && connected && same && <p className="hint">Already checked at {usd(o.price)}, Chainlink's newest price. The button opens again at the next price, usually in about a minute.</p>}
+        {live && connected && same && !look && <p className="hint">Already checked at {usd(o.price)}, Chainlink's newest price. The button opens again at the next price, usually in about a minute.</p>}
         {mine && connected && !wrong && o.state === "Checking" && <p className="hint">A check is running. Once it is finished, you can cancel again if it did not sell.</p>}
         {stale && o.state === "Waiting" && <p className="hint">Chainlink's last price is <Ago at={now.at} />. Checks pause after 3 hours without one.</p>}
         <Status a={a} />
@@ -162,19 +162,19 @@ export function Book({ prices, view, setView, from }: { prices: Prices; view: Vi
         {guest && connected && !wrong && !self && !!rows?.length && <div className="purse"><button type="button" className="btn sm" disabled={!!b.busy} onClick={() => (open ? setOpened(null) : void openTheirs())}>{open ? "Hide" : "Show their numbers"}</button></div>}
       </div>
       {sharing && me && <ShareWindow me={me} first={own.data?.[0]?.coin ?? "BTC"} close={() => setSharing(false)} />}
-      <p className="hint">{guest ? `The ${from.coin} orders of ${short(from.owner)}. Only a wallet they gave access to can open the numbers.` : mine ? "Cancel gives your test coins back until an order sells, except while a check is running. Checking a price costs a little test BNB." : "This is what everyone sees. Anyone can check an order's price, for a little test BNB."}{mine && paid && " Withdraw turns cUSDC into plain test USDC, and that amount is public."}</p>
+      <p className="hint">{guest ? `The ${from.coin} orders of ${short(from.owner)}. Only a wallet they gave access to can open the numbers.` : mine ? "Cancel gives your test coins back until an order sells, except while a check is running. Checking a price costs a little test BNB." : "This is what everyone sees: the newest 6 orders of each coin. Anyone can check one, for a little test BNB. If one of its prices is reached, it sells."}{mine && paid && " Withdraw turns cUSDC into plain test USDC, and that amount is public."}</p>
       {mine && <Status a={a} />}{guest && <Status a={b} />}
-      {mine && !connected ? <p className="none">Connect your wallet to see your orders.</p>
+      {mine && !connected ? <div className="none"><p>Connect your wallet to see your orders. With <b>Share</b>, you can let another wallet read them until a date you pick.</p><ConnectButton className="btn sm" /></div>
         : guest && !connected ? <div className="none"><p>Connect the wallet they shared with.</p><ConnectButton className="btn sm" first={() => setView("shared")} /></div>
         : self ? <p className="none">This is your own link. Send it to the person you shared with.</p>
         : (mine || guest) && wrong ? <div className="none"><SwitchButton /></div>
         : orders.isError ? <p className="none bad">The network did not answer. Trying again.</p>
         : !rows ? <><p className="sr" role="status">Loading orders</p>{heads}<ul aria-hidden="true">{Array.from({ length: SHORT }, (_, i) => <li key={i} className="row skel"><div className="id" /><div /><div /><div /><div className="state" /><div className="acts" /></li>)}</ul></>
-        : rows.length === 0 ? <p className="none">{guest ? `This wallet has no ${from.coin} orders.` : "You have no orders yet. Set your prices above and place one."}</p>
+        : rows.length === 0 ? <p className="none">{guest ? `This wallet has no ${from.coin} orders.` : "You have no orders yet. Set your prices and place one. After that you can press Share here, to let another wallet read your orders until a date you pick."}</p>
         : <>
           {heads}
-          <ul>{list.map((o) => <Row key={key(o)} o={o} now={prices?.[o.coin]} own={mine} stay={() => setView("all")} mine={!!me && me.toLowerCase() === o.owner.toLowerCase()} secret={mine ? secrets?.[key(o)] : guest ? open?.[key(o)] : undefined} />)}</ul>
-          {list.length < rows.length && <button type="button" className="btn sm more" onClick={() => setWhole(true)}>Show all {rows.length}</button>}
+          <ul>{list.map((o) => <Row key={key(o)} look={guest} o={o} now={prices?.[o.coin]} own={mine} stay={() => setView("all")} mine={!!me && me.toLowerCase() === o.owner.toLowerCase()} secret={mine ? secrets?.[key(o)] : guest ? open?.[key(o)] : undefined} />)}</ul>
+          {list.length < rows.length && <button type="button" className="btn sm more" onClick={() => setWhole(true)}>{mine || guest ? `Show all ${rows.length}` : `Show ${rows.length - list.length} more`}</button>}
         </>}
     </section>
   );

@@ -1,4 +1,4 @@
-// Prices set on the website's chart, carried into the app in this browser tab only.
+// The order being written, kept in this browser tab only: from the website's chart into the app, and over a reload.
 import type { Sym } from "./chain";
 
 /** What a new order starts with, on the website and in the app. */
@@ -15,14 +15,15 @@ export const tidy = (sym: Sym, usd: number) => Math.round(usd / GRID[sym]) * GRI
 export const away = (sym: Sym, now: number, pct: number) => tidy(sym, now * (1 + pct / 100));
 
 const KEY = "afterdark-draft";
-export interface Draft { sym: Sym; at: Partial<Record<Sym, { low: string; high: string }>> }
+/** By: the preset that set the price, so it follows the market instead of an old number. */
+export interface Written { size?: string; low?: string; high?: string; lowBy?: number | undefined; highBy?: number | undefined }
+export interface Draft { sym: Sym; at: Partial<Record<Sym, Written>> }
 export const saveDraft = (d: Draft) => { try { sessionStorage.setItem(KEY, JSON.stringify(d)); } catch { /* storage is off */ } };
-/** Read once, then forget it. */
-export function takeDraft(): Draft | null {
+export function readDraft(): Draft | null {
   try {
     const d = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Draft | null;
-    sessionStorage.removeItem(KEY);
     const coins = Object.keys(GRID);
-    return d && coins.includes(d.sym) && Object.entries(d.at).every(([s, v]) => coins.includes(s) && [v.low, v.high].every((x) => /^\d{1,9}(\.\d{1,8})?$/.test(x))) ? d : null;
+    const text = (x: unknown) => x === undefined || (typeof x === "string" && x.length <= 24 && /^[\d.,]*$/.test(x)), by = (x: unknown) => x === undefined || typeof x === "number";
+    return d && coins.includes(d.sym) && Object.entries(d.at).every(([s, v]) => coins.includes(s) && text(v.size) && text(v.low) && text(v.high) && by(v.lowBy) && by(v.highBy)) ? d : null;
   } catch { return null; }
 }

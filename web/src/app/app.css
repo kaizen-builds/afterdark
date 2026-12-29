@@ -135,7 +135,7 @@ code { white-space: nowrap; font-size: 14px; color: var(--mute); }
 .book > .hint { padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
 .book > .status:empty { display: none; }
 .none { padding-block: 32px 24px; color: var(--mute); }
-.none .btn { margin-top: 16px; }
+.none .btn { margin-top: 16px; color: var(--ink); }
 .row { display: grid; grid-template-columns: 96px repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr) auto; gap: 0 16px; align-items: center; min-height: 58px; padding: 8px var(--in); border-bottom: 1px solid var(--rule); font-size: 14px; }
 .row.heads { min-height: 36px; padding-block: 0; color: var(--mute); font-size: 14px; }
 .row .acts, .row.heads > :last-child { min-width: 216px; }
