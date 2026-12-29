@@ -5,7 +5,7 @@ import { useZamaSDK } from "@zama-fhe/react-sdk";
 import { APP_ABI, client, COINS, MARKET_ABI, MAX_PRICE_AGE, SYMBOLS, TOKEN_ABI, usd, type Price, type Sym } from "../lib/chain";
 import { bare, NO_HIGH, NO_LOW, parsePrice, pretty, parseSize, reached, units } from "../lib/amount";
 import { follow, quote, signed } from "../lib/chart";
-import type { Span } from "../lib/ticker";
+import { SPANS, type Span } from "../lib/ticker";
 import { away, MOST, readDraft, saveDraft, SIZE, START, tidy, type Written } from "../lib/draft";
 import { keep, kept } from "../lib/purse";
 import { Ago, carry, ConnectButton, retry, Status, SwitchButton, Tick, Tx, useAction, useCandles, useMe, useOtherRanges, useRead, ZamaBusy, useRefresh, useSend, useTicks } from "./use";
@@ -25,7 +25,8 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const [sym, setSym] = useState<Sym>(DRAFT?.sym ?? "BTC");
   // Each coin keeps its own numbers, so looking at another coin never loses them.
   const [forms, setForms] = useState<Partial<Record<Sym, Written>>>(() => Object.fromEntries(Object.entries(DRAFT?.at ?? {}).map(([s, v]) => [s, again(v)])));
-  useEffect(() => { if (Object.keys(forms).length) saveDraft({ sym, at: forms }); }, [sym, forms]);
+  const [span, setSpan] = useState<Span>(DRAFT?.span && Object.hasOwn(SPANS, DRAFT.span) ? DRAFT.span as Span : "1D");
+  useEffect(() => { if (Object.keys(forms).length) saveDraft({ sym, at: forms, span }); }, [sym, forms, span]);
   const { size = SIZE[sym], low = "", high = "", lowBy, highBy } = forms[sym] ?? {};
   const [last, setLast] = useState<"low" | "high">("low"); // the price changed last: a problem between the two shows there
   const [typing, setTyping] = useState(0);
@@ -34,7 +35,6 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const sdk = useZamaSDK(), send = useSend(), read = useRead(), refresh = useRefresh(), a = useAction();
 
   const ticks = useTicks(), market = ticks?.[sym].usd ?? now?.usd;
-  const [span, setSpan] = useState<Span>("1D");
   const days = { BTC: useCandles("BTC", "1D").data?.bars, BNB: useCandles("BNB", "1D").data?.bars, ETH: useCandles("ETH", "1D").data?.bars };
   const past = useCandles(sym, span), bars = past.data ? follow(past.data.bars, market) : [];
   useOtherRanges(sym, !!days[sym]);
@@ -72,14 +72,16 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const now8 = now?.raw ?? 0n;
   const early = lo.ok && hi.ok && now ? reached(lo.value, hi.value, now8) : null;
   const free = FREE[sym] * 1_000_000n;
-  // Each problem is shown under the box that caused it.
-  const none = !!prices && !low.trim() && !high.trim(), crossed = lo.ok && hi.ok && lo.value >= hi.value;
+  // A preset's price is worked out from the market, so until that has loaded the box is waiting, not empty.
+  const waits = (side: "low" | "high") => forms[sym]?.[side] === undefined;
+  // Each problem is shown under the box that caused it. Two empty boxes are one problem, so that one is shown by the button.
+  const none = !waits("low") && !waits("high") && !low.trim() && !high.trim(), crossed = lo.ok && hi.ok && lo.value >= hi.value;
   const wrongSize = !s.ok ? s.error
     : s.value > MOST[sym] ? `The most for one order is ${units(MOST[sym])} test ${sym}. Our test pool is small, and a bigger sale would be refused.`
     : typeof known === "bigint" && s.value > known + free ? `You hold ${units(known)} test ${sym} and can get ${FREE[sym]} more for free. Use ${units(known + free)} or less.` : null;
-  const wrongLow = !lo.ok ? lo.error : last === "low" ? (none ? "Set a stop-loss, a take-profit, or both." : crossed ? "This has to be lower than your take-profit." : null) : null;
-  const wrongHigh = !hi.ok ? hi.error : last === "high" ? (none ? "Set a stop-loss, a take-profit, or both." : crossed ? "This has to be higher than your stop-loss." : null) : null;
-  const fix = wrongSize ? ["size", "amount"] : wrongLow ? ["low", "stop-loss"] : wrongHigh ? ["high", "take-profit"] : null, problem = !!fix;
+  const wrongLow = !lo.ok ? lo.error : last === "low" ? (crossed ? "This has to be lower than your take-profit." : null) : null;
+  const wrongHigh = !hi.ok ? hi.error : last === "high" ? (crossed ? "This has to be higher than your stop-loss." : null) : null;
+  const fix = wrongSize ? ["size", "amount"] : wrongLow ? ["low", "stop-loss"] : wrongHigh ? ["high", "take-profit"] : null, problem = !!fix || none;
   const soon = (side: string) => `This is at or ${side} the market price now, so it would sell at the next check. You can still place it.`;
 
   // Zama's public encryption keys are about 4.5 MB. Fetch them once a wallet is connected, not after the button.
@@ -162,7 +164,7 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   const near = (usd: number | null) => usd !== null && !!market && Math.abs(usd / market - 1) < 0.3;
   lines.current = { low: !typing || near(lowUsd) ? lowUsd : lines.current.low, high: !typing || near(highUsd) ? highUsd : lines.current.high };
   const worth = (price: number | null | undefined) => (price && s.ok && !wrongSize ? usd((Number(s.value) / 1e6) * price, 0) : "–");
-  const mine = [["Stop-loss", !lo.ok ? "Needs fixing" : lowUsd === null ? "Not set" : usd(lowUsd)], ["Take-profit", !hi.ok ? "Needs fixing" : highUsd === null ? "Not set" : usd(highUsd)], ["Amount", s.ok ? `${units(s.value)} test ${sym}` : "Needs fixing"]] as const;
+  const mine = [["Stop-loss", !lo.ok ? "Needs fixing" : waits("low") ? "…" : lowUsd === null ? "Not set" : usd(lowUsd)], ["Take-profit", !hi.ok ? "Needs fixing" : waits("high") ? "…" : highUsd === null ? "Not set" : usd(highUsd)], ["Amount", s.ok ? `${units(s.value)} test ${sym}` : "Needs fixing"]] as const;
 
   return (
     <div className="desk">
@@ -192,13 +194,13 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
           <span>{!connected ? `You get ${FREE[sym]} test ${sym} for free. One order can sell up to ${units(MOST[sym])}.` : known === null ? "Balance is private" : known !== undefined ? `You hold ${units(known)} test ${sym}` : ""}</span>
           {connected && !wrong && wallet.data && known !== 0n && <button type="button" className="link" disabled={!!a.busy} onClick={() => void more()}>Get {String(FREE[sym])} more</button>}
         </p>
-        <Level id="low" title="Stop-loss" hint="Sell if it falls to" value={low} by={lowBy} bad={wrongLow} warn={early === "stop" && !crossed ? soon("above") : null} set={(low, lowBy) => edit(lowBy ? { low, lowBy } : { low })} type={() => setTyping((n) => n + 1)} pcts={[-3, -5, -10]} at={at} now={now?.usd} off={!!a.busy} />
-        <Level id="high" title="Take-profit" hint="Sell if it rises to" value={high} by={highBy} bad={wrongHigh} warn={early === "profit" && !crossed ? soon("below") : null} set={(high, highBy) => edit(highBy ? { high, highBy } : { high })} type={() => setTyping((n) => n + 1)} pcts={[4, 8, 12]} at={at} now={now?.usd} off={!!a.busy} />
+        <Level id="low" waits={waits("low")} title="Stop-loss" hint="Sell if it falls to" value={low} by={lowBy} bad={wrongLow} warn={early === "stop" && !crossed ? soon("above") : null} set={(low, lowBy) => edit(lowBy ? { low, lowBy } : { low })} type={() => setTyping((n) => n + 1)} pcts={[-3, -5, -10]} at={at} now={now?.usd} off={!!a.busy} />
+        <Level id="high" waits={waits("high")} title="Take-profit" hint="Sell if it rises to" value={high} by={highBy} bad={wrongHigh} warn={early === "profit" && !crossed ? soon("below") : null} set={(high, highBy) => edit(highBy ? { high, highBy } : { high })} type={() => setTyping((n) => n + 1)} pcts={[4, 8, 12]} at={at} now={now?.usd} off={!!a.busy} />
         <dl className="sums">
           <div><dt>At your stop-loss, about</dt><dd className="num">{worth(lowUsd)}</dd></div>
           <div><dt>At your take-profit, about</dt><dd className="num">{worth(highUsd)}</dd></div>
         </dl>
-        {fix && now && <p className="bad">Fix the <a href={`#${fix[0]}`} onClick={(e) => { e.preventDefault(); document.getElementById(fix[0]!)?.focus(); }}>{fix[1]}</a> above first.</p>}
+        {problem && now && (!fix ? <p className="bad" role="status">Set a stop-loss, a take-profit, or both first.</p> : <p className="bad">Fix the <a href={`#${fix[0]}`} onClick={(e) => { e.preventDefault(); document.getElementById(fix[0]!)?.focus(); }}>{fix[1]}</a> above first.</p>)}
         {!connected ? <ConnectButton label="Connect wallet" disabled={problem || !now} /> : wrong ? <SwitchButton /> : (
           <button type="button" className="btn main go" disabled={!!a.busy || problem || !wallet.data || !now} onClick={() => { if (done) { setDone(null); a.clear(); } else void hide(); }}>{a.busy ? "Working…" : done ? "Place another order" : "Place hidden order"}</button>
         )}
@@ -219,12 +221,12 @@ export function Desk({ prices, children }: { prices: Record<Sym, Price> | undefi
   );
 }
 
-function Level({ id, title, hint, value, by, bad, warn, set, type, pcts, at, now, off }: { id: "low" | "high"; title: string; hint: string; value: string; by: number | undefined; bad: string | null; warn: string | null; set: (v: string, by?: number) => void; type: () => void; pcts: number[]; at: (pct: number) => string; now: number | undefined; off: boolean }) {
+function Level({ id, waits, title, hint, value, by, bad, warn, set, type, pcts, at, now, off }: { id: "low" | "high"; waits: boolean; title: string; hint: string; value: string; by: number | undefined; bad: string | null; warn: string | null; set: (v: string, by?: number) => void; type: () => void; pcts: number[]; at: (pct: number) => string; now: number | undefined; off: boolean }) {
   const p = parsePrice(value), pct = p.ok && now ? (Number(p.value) / 1e8 / now - 1) * 100 : null;
   return (
     <div className={`level ${id}`}>
       <label htmlFor={id}>{title} <small>{hint}</small></label>
-      <div className="box"><span>$</span><input id={id} inputMode="decimal" autoComplete="off" placeholder="Not set" value={value} aria-invalid={!!bad} aria-describedby={`${id}-note`} disabled={off} onChange={(e) => { type(); set(e.target.value); }} onFocus={(e) => { const el = e.target; if (bare(value) !== value) flushSync(() => set(bare(value))); el.select(); }} onBlur={() => pretty(value) !== value && set(pretty(value))} />{pct !== null && <em>{pct > 999 ? "over +999%" : signed(pct, 1)}</em>}</div>
+      <div className="box"><span>$</span><input id={id} inputMode="decimal" autoComplete="off" placeholder={waits ? "…" : "Not set"} value={value} aria-invalid={!!bad} aria-describedby={`${id}-note`} disabled={off} onChange={(e) => { type(); set(e.target.value); }} onFocus={(e) => { const el = e.target; if (bare(value) !== value) flushSync(() => set(bare(value))); el.select(); }} onBlur={() => pretty(value) !== value && set(pretty(value))} />{pct !== null && <em>{pct > 999 ? "over +999%" : signed(pct, 1)}</em>}</div>
       <p className={`field ${bad ? "bad" : ""}`} id={`${id}-note`} role="status">{bad ?? warn}</p>
       <div className="chips">{pcts.map((x) => <button key={x} type="button" aria-pressed={!!value && by === x} disabled={off || !now} onClick={() => set(at(x), x)}>{x > 0 ? "+" : ""}{x}%</button>)}<button type="button" aria-pressed={!!now && !value.trim()} disabled={off || !now} aria-label={`No ${title.toLowerCase()}`} onClick={() => set("")}>None</button></div>
     </div>

@@ -162,7 +162,7 @@ export function Book({ prices, view, setView, from }: { prices: Prices; view: Vi
         {guest && connected && !wrong && !self && !!rows?.length && <div className="purse"><button type="button" className="btn sm" disabled={!!b.busy} onClick={() => (open ? setOpened(null) : void openTheirs())}>{open ? "Hide" : "Show their numbers"}</button></div>}
       </div>
       {sharing && me && <ShareWindow me={me} first={own.data?.[0]?.coin ?? "BTC"} close={() => setSharing(false)} />}
-      <p className="hint">{guest ? `The ${from.coin} orders of ${short(from.owner)}. Only a wallet they gave access to can open the numbers.` : mine ? "Cancel gives your test coins back until an order sells, except while a check is running. Checking a price costs a little test BNB." : "This is what everyone sees: the newest 6 orders of each coin. Anyone can check one, for a little test BNB. If one of its prices is reached, it sells."}{mine && paid && " Withdraw turns cUSDC into plain test USDC, and that amount is public."}</p>
+      <p className="hint">{guest ? `The ${from.coin} orders of ${short(from.owner)}. Only a wallet they gave access to can open the numbers.` : mine ? "Cancel gives your test coins back until an order sells, except while a check is running. Checking a price costs a little test BNB." : "This is what everyone sees. The list holds the newest 6 orders of each coin. Anyone can check one, for a little test BNB. If one of its prices is reached, it sells."}{mine && paid && " Withdraw turns cUSDC into plain test USDC, and that amount is public."}</p>
       {mine && <Status a={a} />}{guest && <Status a={b} />}
       {mine && !connected ? <div className="none"><p>Connect your wallet to see your orders. With <b>Share</b>, you can let another wallet read them until a date you pick.</p><ConnectButton className="btn sm" /></div>
         : guest && !connected ? <div className="none"><p>Connect the wallet they shared with.</p><ConnectButton className="btn sm" first={() => setView("shared")} /></div>
@@ -174,7 +174,7 @@ export function Book({ prices, view, setView, from }: { prices: Prices; view: Vi
         : <>
           {heads}
           <ul>{list.map((o) => <Row key={key(o)} look={guest} o={o} now={prices?.[o.coin]} own={mine} stay={() => setView("all")} mine={!!me && me.toLowerCase() === o.owner.toLowerCase()} secret={mine ? secrets?.[key(o)] : guest ? open?.[key(o)] : undefined} />)}</ul>
-          {list.length < rows.length && <button type="button" className="btn sm more" onClick={() => setWhole(true)}>{mine || guest ? `Show all ${rows.length}` : `Show ${rows.length - list.length} more`}</button>}
+          {list.length < rows.length && <button type="button" className="btn sm more" onClick={() => setWhole(true)}>Show all {rows.length}</button>}
         </>}
     </section>
   );

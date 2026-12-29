@@ -17,7 +17,8 @@ export const away = (sym: Sym, now: number, pct: number) => tidy(sym, now * (1 +
 const KEY = "afterdark-draft";
 /** By: the preset that set the price, so it follows the market instead of an old number. */
 export interface Written { size?: string; low?: string; high?: string; lowBy?: number | undefined; highBy?: number | undefined }
-export interface Draft { sym: Sym; at: Partial<Record<Sym, Written>> }
+/** `span` is the time range on the chart. */
+export interface Draft { sym: Sym; at: Partial<Record<Sym, Written>>; span?: string }
 export const saveDraft = (d: Draft) => { try { sessionStorage.setItem(KEY, JSON.stringify(d)); } catch { /* storage is off */ } };
 export function readDraft(): Draft | null {
   try {
