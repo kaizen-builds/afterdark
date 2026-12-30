@@ -101,6 +101,7 @@ cd web && npm ci && npm run verify
 | Question | Where to look |
 | --- | --- |
 | Does it need FHE? | The contract has to compare two secret prices with a public one and sell the right amount without learning either. [`check` in `Afterdark.sol`](contracts/contracts/Afterdark.sol) |
+| What breaks if the data is public? | The protection itself: others could push the price to your stop-loss. [The last column here](#what-is-private-and-what-is-not) |
 | Is the Zama SDK really used? | Encryption, private reading and the signed answer all go through it. [Where the Zama SDK is used](#where-the-zama-sdk-is-used) |
 | Does it work on BNB Chain? | Three coins, and eight sales on PancakeSwap testnet that you can open. [Proof](#proof) |
 | Can the price be faked? | Change one digit and it is refused. [`SignedPrice.sol`](contracts/contracts/SignedPrice.sol) and [its tests](contracts/test/SignedPrice.ts), which use real Chainlink prices |
@@ -160,15 +161,17 @@ The contract uses `@fhevm/solidity` for the comparison and OpenZeppelin's ERC-79
 
 ### What is private and what is not
 
-| | Waiting | After it sells |
-| --- | --- | --- |
-| Stop-loss price | Encrypted | Encrypted. If it was reached, anyone can tell it was between the last two checks |
-| Take-profit price | Encrypted | Encrypted. The same applies |
-| Your amount | Encrypted | Public |
-| Whether you set one price or both | Encrypted | Encrypted |
-| Which price was reached | | Often easy to guess from the market |
-| Dollars received | | Public |
-| Wallet address, coin, time it was placed | Public | Public |
+| | Waiting | After it sells | If it were public while it waits |
+| --- | --- | --- | --- |
+| Stop-loss price | Encrypted | Encrypted. If it was reached, anyone can tell it was between the last two checks | Someone could push the price down to it and buy your coins cheap |
+| Take-profit price | Encrypted | Encrypted. The same applies | Someone could sell just below it, so the price turns back before it reaches you |
+| Your amount | Encrypted | Public | Everyone would know how big a sale is coming, and could trade ahead of it |
+| Whether you set one price or both | Encrypted | Encrypted | Everyone would know which way to push |
+| Which price was reached | | Often easy to guess from the market | |
+| Dollars received | | Public | |
+| Wallet address, coin, time it was placed | Public | Public | It is public |
+
+The last column is why Afterdark needs encryption. If the prices were public, a hidden order would be a normal order.
 
 Coins are visible when you first move them into the private balance. A small number of users makes guessing easier.
 
