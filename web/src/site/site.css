@@ -82,6 +82,9 @@ thead th { padding: 0 24px 8px 0; border-color: var(--ink); font-size: 14px; col
 .small a { color: var(--ink); }
 .src { margin-top: 16px; }
 .two + .small { margin-top: 16px; }
+.real { margin-top: 24px; max-width: 72ch; }
+.real a { color: var(--ink); }
+.real + .small { margin-top: 8px; }
 
 .trust { margin-top: clamp(96px, 10vw, 96px); padding: clamp(96px, 8vw, 96px) var(--in); background: var(--ink); color: #fff; }
 .trust :focus-visible, .end :focus-visible, .paper.dark :focus-visible { outline-color: #fff; }

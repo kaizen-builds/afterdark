@@ -7,7 +7,7 @@
 <meta name="description" content="One order with a hidden stop-loss and a hidden take-profit. The prices and the amount stay encrypted until the order sells. BNB Chain testnet.">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:title" content="Afterdark · Your price stays hidden until it sells">
-<meta property="og:description" content="A hidden stop-loss and take-profit in one order. Encrypted until it sells, even from us. BNB Chain testnet.">
+<meta property="og:description" content="A hidden stop-loss and take-profit in one order. Both prices stay encrypted, even after the sale. BNB Chain testnet.">
 <meta property="og:image" content="https://afterdark-trade.vercel.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://afterdark-trade.vercel.app/">
@@ -28,7 +28,7 @@
   <div class="say">
     <h1>Your price stays hidden until it sells.</h1>
     <div>
-      <p>Anyone can read a stop&#8209;loss or take&#8209;profit on a public blockchain. Afterdark keeps yours encrypted until the order sells. We can’t read it either.</p>
+      <p>Anyone can read a stop&#8209;loss or take&#8209;profit on a public blockchain. Afterdark keeps yours encrypted and never opens it, not even after the sale. We can’t read it either.</p>
       <div class="acts"><a class="btn main" href="/app/">Place a hidden order</a><a class="btn" href="/app/#/all">See live orders</a></div>
     </div>
   </div>
@@ -84,7 +84,7 @@
     <div><dt>You trust Zama’s network</dt><dd>The key that can read your order is split between 13 operators. If enough of them worked together, they could read it. We hold no key.</dd></div>
     <div><dt>A sale can come late</dt><dd>An order sells only after a check. Our checker runs a few times a day, with hours in between. Anyone with a little test BNB can press “Check price” at any time.</dd></div>
     <div><dt>You may get less than your price</dt><dd>Your price decides when it sells, not how much you get. In a fast market it can sell lower.</dd></div>
-    <div><dt>It is hidden until it sells, not forever</dt><dd>After a sale, the amount and the dollars are public. People can guess which price was reached.</dd></div>
+    <div><dt>A sale gives clues</dt><dd>Once a check finds your price, the amount becomes public, a few seconds before the sale. Your prices stay encrypted, but people can work out roughly where the reached one was.</dd></div>
     <div><dt>Some things always show</dt><dd>Your wallet address, the coin, and the time you placed the order.</dd></div>
     <div><dt>It is not audited</dt><dd>No security firm has checked the code. The test coins and pools are ours, and worth nothing.</dd></div>
   </dl>
@@ -96,7 +96,8 @@
     <thead><tr><th>Coin</th><th>No price reached</th><th>Stop-loss reached</th><th>Take-profit reached</th><th>Check to sale</th></tr></thead>
     <tbody id="runs"></tbody>
   </table>
-  <p class="small">The two selling orders were set with a price already reached, so they do not show a real market move. All dollars are test dollars. <a href="https://github.com/kaizen-builds/afterdark" rel="noopener">See the code and tests</a></p>
+  <p class="real"><b>Two orders sold on a real market move.</b> On 25 December 2026 the price rose, and our checker sold both in a run nobody started by hand: <a href="https://testnet.bscscan.com/tx/0xc8dc7b279ca5ef251e0a976a7401efa79f6b40bfef0c52ffd0e4fe8e1586351b">2 test ETH for $3,175.06</a> and <a href="https://testnet.bscscan.com/tx/0xde41468b5c3fad224fa8f284d6b6326fbab25dbeacd984d6f274725ff212c78e">0.1 test BTC for $5,008.45</a>.</p>
+  <p class="small">All of these were our own test orders. The selling orders in the table were set with a price already reached, so those do not show a real market move. All dollars are test dollars. <a href="https://github.com/kaizen-builds/afterdark" rel="noopener">See the code and tests</a></p>
 </section>
 
 <section class="faq" id="faq">
@@ -104,7 +105,7 @@
   <div>
     <details open><summary>What is a stop-loss? What is a take-profit?</summary><p>A stop-loss sells your coin if the price falls to a number you choose, so a bad day does not get worse. A take-profit sells it if the price rises to a number you choose, so you keep the gain.</p></details>
     <details><summary>Do I need to set both?</summary><p>No. Set one or both. Nobody else can tell which you did.</p></details>
-    <details><summary>Who checks the price, and how often?</summary><p>Our checker does, for 25 minutes at a time, a few times a day. In between, anyone can press “Check price”. A new Chainlink price normally comes about once a minute, and each order is checked once per price. If nobody checks, nothing sells, but your coins are safe.</p></details>
+    <details><summary>Who checks the price, and how often?</summary><p>Our checker does, for 25 minutes at a time, a few times a day. In between, anyone can press “Check price”. A new Chainlink price normally comes about once a minute, and each order is checked once per price. Our checker skips an order until the price reaches a new high or low since its last checks, because nothing else can sell it. If nobody checks, nothing sells, but your coins are safe.</p></details>
     <details><summary>Which price decides a sale?</summary><p>Chainlink’s, signed by its own nodes and checked by the contract. Chainlink is slow on the test network, so we bring its signed price over from the main network. The chart is only to look at. It decides nothing.</p></details>
     <details><summary>What am I paid in?</summary><p>cUSDC, a private dollar balance. What one sale paid is public, but your total is not. Press “Withdraw” under My orders to turn it into plain test USDC. That amount is public.</p></details>
     <details><summary>Can I let someone else read my orders?</summary><p>Yes. Press “Share” under My orders, enter their wallet address and pick 1, 7 or 30 days. They see all your orders for that coin, old and new, until then. They cannot cancel an order or move your coins. You can stop at any time, but not undo what they have read.</p></details>

@@ -85,6 +85,7 @@ function Row({ o, now, mine, own, secret, stay, look }: { look: boolean; stay: (
       <div className="note">
         {empty && <p className="bad">This order locked nothing, because the wallet held less than the amount asked for. Cancel it and place it again.</p>}
         {live && connected && same && !look && <p className="hint">Already checked at {usd(o.price)}, Chainlink's newest price. The button opens again at the next price, usually in about a minute.</p>}
+        {o.state === "Waiting" && !(connected && same && !look) && <p className="hint">{o.roundId === 0n ? "Not checked yet." : <>Last checked at {usd(o.price)}, Chainlink's price from <Ago at={Number(o.roundId)} />. Not reached.</>}</p>}
         {mine && connected && !wrong && o.state === "Checking" && <p className="hint">A check is running. Once it is finished, you can cancel again if it did not sell.</p>}
         {stale && o.state === "Waiting" && <p className="hint">Chainlink's last price is <Ago at={now.at} />. Checks pause after 3 hours without one.</p>}
         <Status a={a} />

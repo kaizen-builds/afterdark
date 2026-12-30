@@ -6,12 +6,18 @@
 [![verify](https://img.shields.io/badge/npm%20run%20verify-140%2F140%20checks-08773f)](#check-it-yourself)
 [![live](https://img.shields.io/badge/live-BNB%20Chain%20testnet-0a0a0a)](https://afterdark-trade.vercel.app)
 
-**A stop-loss and a take-profit in one order, hidden until it sells.**
+**A stop-loss and a take-profit in one order. Both prices stay encrypted, even after it sells.**
 
 > **You go to bed holding 0.5 BTC.** Before you sleep you set two prices: sell if it falls to $47,800, sell if it
 > rises to $51,300. On a public blockchain, everyone can read both while you sleep. Someone can push the price down to
 > $47,800, take your coins cheap, and let it rise again. With Afterdark, they see that you have an order. They cannot
 > see either price, or how much you hold in it.
+
+**People have tried it with a public price.** In March 2025 anyone could see a trader's $521 million Bitcoin short on
+Hyperliquid, and the price that would wipe it out. Another trader
+[called a group together on X to push Bitcoin there](https://decrypt.co/310220/crypto-traders-hunting-521-million-bitcoin-whale).
+It did not work, and the trader [closed with a profit](https://decrypt.co/310477/bitcoin-whale-dumps-521-million-short-melania).
+That was a liquidation price, not a stop-loss, but the lesson is the same: a price everyone can read is a target.
 
 The first price is a stop-loss. The second is a take-profit. Afterdark encrypts both prices and the amount in
 your browser with [Zama FHE](https://docs.zama.org/protocol). The contract compares them with Chainlink's price while
